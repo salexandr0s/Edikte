@@ -164,6 +164,14 @@ Ein gebautes Paket prüfen Sie mit dem Selbsttest. Er startet die App mit einem 
 node scripts/run-self-check.mjs dist/mac-arm64/Edikte.app/Contents/MacOS/Edikte
 ```
 
+Signierte und notarisierte Mac-Pakete entstehen auf einem Mac, dessen Schlüsselbund ein Zertifikat „Developer ID Application“ und ein notarytool-Profil enthält. Das Skript baut für arm64 und x64, signiert mit der Hardened Runtime, lässt die App und das Disk-Image von Apple notarisieren und prüft das Ergebnis mit `codesign`, Gatekeeper und dem Selbsttest. Die Pakete aus dem Release-Workflow auf GitHub bleiben unsigniert.
+
+```sh
+EDIKTE_MAC_IDENTITY=<SHA-1-Fingerabdruck des Zertifikats> \
+EDIKTE_NOTARY_PROFILE=<notarytool-Profil> \
+npm run dist:mac:signed
+```
+
 Für ein Release erhöhen Sie die Version und pushen den Tag:
 
 ```sh
@@ -325,6 +333,14 @@ The self-check tests a packaged build. It starts the app with an empty temporary
 
 ```sh
 node scripts/run-self-check.mjs dist/mac-arm64/Edikte.app/Contents/MacOS/Edikte
+```
+
+Signed and notarised Mac packages are built on a Mac whose keychain holds a Developer ID Application certificate and a notarytool profile. The script builds for arm64 and x64, signs with the hardened runtime, has Apple notarise the app and the disk image, and checks the result with `codesign`, Gatekeeper and the self-check. The packages from the release workflow on GitHub stay unsigned.
+
+```sh
+EDIKTE_MAC_IDENTITY=<SHA-1 fingerprint of the certificate> \
+EDIKTE_NOTARY_PROFILE=<notarytool profile> \
+npm run dist:mac:signed
 ```
 
 To release, raise the version and push the tag:

@@ -1,0 +1,18 @@
+# The signed and notarised macOS build: `npm run dist:mac:signed`, on the Mac
+# whose keychain holds the Developer ID certificate. scripts/dist-mac-signed.mjs
+# passes the certificate as mac.identity and the notarytool profile through the
+# environment, then signs, notarises and checks the disk image. CI keeps
+# building the unsigned packages from electron-builder.yml.
+extends: electron-builder.yml
+
+electronFuses:
+  # The Developer ID signature is made after the fuses are set and replaces
+  # the ad hoc one, so there is nothing to sign again in between.
+  resetAdHocDarwinSignature: false
+
+mac:
+  hardenedRuntime: true
+  # The script asks Gatekeeper itself, once the notarisation ticket is stapled.
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist

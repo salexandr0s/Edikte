@@ -27,6 +27,7 @@
     "icons": "electron scripts/make-icons.mjs",
     "screenshots": "node scripts/readme-screenshots.mjs",
     "dist:mac": "electron-vite build && electron-builder --mac",
+    "dist:mac:signed": "node scripts/dist-mac-signed.mjs",
     "dist:win": "electron-vite build && electron-builder --win"
   },
   "devDependencies": {

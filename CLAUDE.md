@@ -16,6 +16,7 @@ Rules here override the workspace `~/GitHub/CLAUDE.md` where they conflict.
 | `npm run test:e2e`                     | Builds, then runs the Playwright Electron smoke test                                      |
 | `npm run db:generate`                  | Writes a migration after a change to `src/main/db/schema.ts`                              |
 | `npm run icons`                        | Renders `build/icon.icns`, `build/icon.ico` and `build/icon.png` from `build/icon.svg`    |
+| `npm run dist:mac:signed`              | Signed, notarised Mac packages for arm64 and x64; needs the Developer ID certificate      |
 | `npm run screenshots`                  | Renders the README screenshots into `docs/screenshots/` while `npm run dev:renderer` runs |
 
 Before a commit: typecheck, lint, unit tests and `format:check`. Run `test:e2e` as well when main, preload, the build config or the app shell change.
@@ -75,4 +76,5 @@ Before a commit: typecheck, lint, unit tests and `format:check`. Run `test:e2e` 
 - The mock bridge (`src/renderer/src/dev/mock-bridge.ts`) loads only when `import.meta.env.DEV` is true, so production builds leave it out.
 - The CSP is added to the built HTML only; the dev server runs without it.
 - better-sqlite3 13 is a Node-API addon: one binary loads in Node (Vitest) and in Electron, so there is no electron-rebuild step. Packaged builds still need the binary for the target architecture.
+- Signed Mac builds layer `electron-builder.signed.yml` over `electron-builder.yml`: hardened runtime with `allow-jit` as the only entitlement, so library validation stays on and every binary in the bundle carries the same team's signature. The release workflow keeps building unsigned packages; the certificate never leaves the signing Mac.
 - `.npmrc` sets `save-exact`. Add dependencies with exact versions.
