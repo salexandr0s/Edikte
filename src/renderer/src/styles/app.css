@@ -147,7 +147,9 @@
   --animate-dialog-out: edk-dialog-out 160ms var(--ease-standard) both;
   --animate-toast-in: edk-toast-in 220ms var(--ease-emphasized) both;
   --animate-toast-out: edk-toast-out 160ms var(--ease-standard) both;
-  --animate-collapse-down: edk-collapse-down 220ms var(--ease-standard) both;
+  /* No forwards fill: once open, the section takes its natural height again,
+     so content that loads or expands later is not cut off. */
+  --animate-collapse-down: edk-collapse-down 220ms var(--ease-standard) backwards;
   --animate-collapse-up: edk-collapse-up 160ms var(--ease-standard) both;
   --animate-indeterminate: edk-indeterminate 1.4s var(--ease-standard) infinite;
   --animate-shimmer: edk-shimmer 1.6s linear infinite;
