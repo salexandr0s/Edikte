@@ -1,5 +1,11 @@
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, max } from 'drizzle-orm'
-import { ListingRowSchema, type ListingQuery, type ListingRow, type Settings } from '@shared/domain'
+import {
+  ListingQuerySchema,
+  ListingRowSchema,
+  type ListingQuery,
+  type ListingRow,
+  type Settings,
+} from '@shared/domain'
 import {
   AlertConfigSchema,
   AlertRuleSchema,
@@ -41,10 +47,38 @@ function publicRule(rule: StoredRule): AlertRule {
   })
 }
 
-function sameCriteria(left: ListingQuery, right: ListingQuery): boolean {
-  const { sort: _leftSort, ...leftCriteria } = left
-  const { sort: _rightSort, ...rightCriteria } = right
-  return JSON.stringify(leftCriteria) === JSON.stringify(rightCriteria)
+type CurrentRule = Omit<StoredRule, 'query'> & { query: ListingQuery }
+
+/**
+ * A stored rule read with today's query schema. A rule saved by an earlier
+ * version lacks the criteria added since, and they take their defaults here.
+ * Null when the stored query no longer parses.
+ */
+function currentRule(rule: StoredRule): CurrentRule | null {
+  const query = ListingQuerySchema.safeParse(rule.query)
+  return query.success ? { ...rule, query: query.data } : null
+}
+
+/** Rules whose stored query no longer parses are left out until reconcileRules replaces it. */
+function currentRules(rules: StoredRule[]): CurrentRule[] {
+  return rules.flatMap((stored) => {
+    const rule = currentRule(stored)
+    return rule === null ? [] : [rule]
+  })
+}
+
+/**
+ * Whether a rule still describes its saved filter, ignoring the sort. The
+ * filter's query comes from listSavedFilters, already in today's shape. The
+ * rule's stored query is brought to that shape first: comparing the raw JSON
+ * would make every rule look edited after an update that adds a criterion.
+ */
+function sameCriteria(rule: StoredRule, filterQuery: ListingQuery): boolean {
+  const current = currentRule(rule)
+  if (current === null) return false
+  const { sort: _ruleSort, ...ruleCriteria } = current.query
+  const { sort: _filterSort, ...filterCriteria } = filterQuery
+  return JSON.stringify(ruleCriteria) === JSON.stringify(filterCriteria)
 }
 
 function scopeKey(db: AppDatabase): string {
@@ -115,7 +149,7 @@ export function createNotificationStore(db: AppDatabase) {
               updatedAt: at,
             })
             .run()
-        } else if (rule.scopeKey !== key || !sameCriteria(rule.query, query)) {
+        } else if (rule.scopeKey !== key || !sameCriteria(rule, query)) {
           discardPending(filter.id)
           db.update(filterAlerts)
             .set({
@@ -194,13 +228,15 @@ export function createNotificationStore(db: AppDatabase) {
     reconcileRules(now)
     db.transaction(() => {
       const cursor = highestDiscovery()
-      const rules = db
-        .select()
-        .from(filterAlerts)
-        .where(
-          and(eq(filterAlerts.enabled, true), lt(filterAlerts.lastProcessedDiscoveryId, cursor)),
-        )
-        .all()
+      const rules = currentRules(
+        db
+          .select()
+          .from(filterAlerts)
+          .where(
+            and(eq(filterAlerts.enabled, true), lt(filterAlerts.lastProcessedDiscoveryId, cursor)),
+          )
+          .all(),
+      )
       if (rules.length === 0) return
       const settings = readSettings(db)
       for (const rule of rules) {
@@ -242,16 +278,13 @@ export function createNotificationStore(db: AppDatabase) {
   const deliverDue = (now = new Date(), afterSync = false): NotificationSummary[] => {
     const created: NotificationSummary[] = []
     db.transaction(() => {
-      const due = db
-        .select()
-        .from(filterAlerts)
-        .where(eq(filterAlerts.enabled, true))
-        .all()
-        .filter((rule) =>
-          rule.cadence === 'after_sync'
-            ? afterSync
-            : rule.nextDueAt !== null && rule.nextDueAt <= now.toISOString(),
-        )
+      const due = currentRules(
+        db.select().from(filterAlerts).where(eq(filterAlerts.enabled, true)).all(),
+      ).filter((rule) =>
+        rule.cadence === 'after_sync'
+          ? afterSync
+          : rule.nextDueAt !== null && rule.nextDueAt <= now.toISOString(),
+      )
       if (due.length === 0) return
 
       const rows = loadListingSnapshot(db, { includeRemoved: true })

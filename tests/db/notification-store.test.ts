@@ -63,6 +63,55 @@ function discover(
   return { row, discovery }
 }
 
+/**
+ * The snapshot of `discover(db, 1)` as 0.3.0 wrote it. Frozen: never add a
+ * field here. A new ListingRow field needs a default, so that discoveries and
+ * matches stored before it still parse.
+ */
+const ROW_0_3_0 = {
+  id: '00000000000000000000000000000001',
+  source: 'court_auction',
+  caseKey: 'case-1',
+  url: 'https://edikte.justiz.gv.at/edikte/ex/exedi3.nsf/alldoc/00000000000000000000000000000001!OpenDocument',
+  status: 'upcoming',
+  noticeType: 'versteigerung',
+  title: 'Wohnung Top 1',
+  categoryLabel: 'Eigentumswohnung',
+  propertyType: 'apartment',
+  street: 'Musterstraße 1',
+  plz: '1030',
+  city: 'Wien',
+  bundesland: 'wien',
+  bezirk: 3,
+  location: null,
+  court: 'BG Musterstadt',
+  caseNumber: '1 E 1/26a',
+  auctionAt: '2026-12-01T10:00',
+  publishedAt: '2026-10-20',
+  schaetzwertEur: 200000,
+  geringstesGebotEur: 100000,
+  area: {
+    sqm: 80,
+    kind: 'nutzflaeche',
+    source: 'listing',
+    page: null,
+    quote: null,
+    documentId: null,
+  },
+  plotSqm: null,
+  priceBasis: 'schaetzwert',
+  pricePerSqm: 2500,
+  approximate: [],
+  analysisStatus: null,
+  analysisStale: false,
+  hasAnalysis: false,
+  riskLevel: null,
+  hasLanggutachten: false,
+  starred: false,
+  hidden: false,
+  removedAt: null,
+}
+
 describe('saved-search notification persistence', () => {
   it('matches committed discoveries once, skips baselines and retains immutable withdrawn history', () => {
     const { db, filter, store } = setup({ maxPricePerSqm: 5000 })
@@ -144,6 +193,38 @@ describe('saved-search notification persistence', () => {
     store.updateRule(config, at('2026-11-03T08:06:00Z'))
     store.processDiscoveries(at('2026-11-03T08:07:00Z'))
     expect(store.deliverDue(at('2026-11-03T08:08:00Z'), true)).toEqual([])
+  })
+
+  it('keeps a rule and its pending match when the stored query predates a newer criterion', () => {
+    const { db, filter, store } = setup({ maxPricePerSqm: 5000 })
+    discover(db, 1)
+    store.processDiscoveries(at('2026-11-03T08:02:00Z'))
+    const { revision } = store.getRule(filter.id, at('2026-11-03T08:02:00Z'))
+    // The same criteria as an earlier version stored them, without the keys added since.
+    const { showHidden: _showHidden, text: _text, ...older } = filter.query
+    for (const statement of [
+      'UPDATE saved_filters SET query = ? WHERE id = ?',
+      'UPDATE filter_alerts SET query = ? WHERE filter_id = ?',
+    ]) {
+      db.$client.prepare(statement).run(JSON.stringify(older), filter.id)
+    }
+    const upgraded = createNotificationStore(db)
+    discover(db, 2)
+    upgraded.processDiscoveries(at('2026-11-03T08:03:00Z'))
+    expect(upgraded.getRule(filter.id, at('2026-11-03T08:03:00Z')).revision).toBe(revision)
+    const [batch] = upgraded.deliverDue(at('2026-11-03T08:04:00Z'), true)
+    expect(batch?.count).toBe(2)
+  })
+
+  it('matches a discovery whose snapshot was stored by 0.3.0', () => {
+    const { db, store } = setup({ maxPricePerSqm: 5000 })
+    const { discovery } = discover(db, 1)
+    db.$client
+      .prepare('UPDATE listing_discoveries SET snapshot = ? WHERE id = ?')
+      .run(JSON.stringify(ROW_0_3_0), discovery.id)
+    store.processDiscoveries(at('2026-11-03T08:02:00Z'))
+    const [batch] = store.deliverDue(at('2026-11-03T08:03:00Z'), true)
+    expect(batch?.count).toBe(1)
   })
 
   it('rechecks hidden candidates and collapses merged case identities before batching', () => {
