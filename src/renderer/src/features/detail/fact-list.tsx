@@ -63,6 +63,11 @@ export function Fact({ label, lang, className, children }: FactProps) {
   )
 }
 
+/** Whether site text needs more than one cell of a fact grid to stay readable. */
+export function isLongFact(text: string | null): boolean {
+  return text !== null && text.length > 40
+}
+
 /** A quote copied from the German PDF, shown in German in both UI languages. */
 export function GermanQuote({ text, className }: { text: string; className?: string }) {
   return (

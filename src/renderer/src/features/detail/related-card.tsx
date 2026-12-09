@@ -16,7 +16,8 @@ export function RelatedCard({ related }: { related: readonly RelatedEdict[] }) {
 
   return (
     <Card title={t('detail.related.title')}>
-      <ul className="flex flex-col divide-y divide-border">
+      {/* Two edicts per row, with a rule above every row but the first. */}
+      <ul className="-mb-3 grid grid-cols-2 gap-x-10">
         {related.map((edict) => {
           const notice = t(`noticeType.${edict.noticeType}`)
           const dateParts = [
@@ -33,7 +34,7 @@ export function RelatedCard({ related }: { related: readonly RelatedEdict[] }) {
           return (
             <li
               key={edict.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+              className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-border py-3 nth-[-n+2]:border-t-0 nth-[-n+2]:pt-0"
             >
               <div className="flex min-w-0 flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">

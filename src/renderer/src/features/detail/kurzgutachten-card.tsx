@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { KurzgutachtenFacts } from '@shared/domain'
 import type { EdictSource } from '@shared/enums'
 import { Card } from '../../components/ui/card'
-import { Fact, FactList } from './fact-list'
+import { Fact, FactList, isLongFact } from './fact-list'
 
 const FIELDS = [
   'bestandsverhaeltnisse',
@@ -41,13 +41,19 @@ export function KurzgutachtenCard({
                 key={field}
                 label={t(`detail.kurzgutachten.${field}`)}
                 lang={value === null ? undefined : 'de'}
+                className={isLongFact(value) ? 'col-span-full' : undefined}
               >
                 {value ?? t('common.notStated')}
               </Fact>
             )
           })}
           {Object.entries(facts.other).map(([label, value]) => (
-            <Fact key={label} label={<span lang="de">{label}</span>} lang="de">
+            <Fact
+              key={label}
+              label={<span lang="de">{label}</span>}
+              lang="de"
+              className={isLongFact(value) ? 'col-span-full' : undefined}
+            >
               {value}
             </Fact>
           ))}

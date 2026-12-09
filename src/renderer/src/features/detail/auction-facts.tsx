@@ -7,7 +7,7 @@ import { Card } from '../../components/ui/card'
 import { cx } from '../../lib/cx'
 import { useFormat } from '../../lib/format'
 import { joinPresent, knownZubehoer } from './detail-helpers'
-import { Fact, FactList } from './fact-list'
+import { Fact, FactList, isLongFact } from './fact-list'
 
 /** The facts from the edict page that the key figures leave out. */
 export function AuctionFacts({ detail }: { detail: ListingDetail }) {
@@ -30,7 +30,7 @@ export function AuctionFacts({ detail }: { detail: ListingDetail }) {
   const approximate = detail.approximate.length > 0
   const zubehoer = detail.zubehoer === null ? null : knownZubehoer(detail.zubehoer)
   // Short facts fill the grid first. Long site text follows on rows of its own.
-  const viewingIsLong = isLong(detail.viewing)
+  const viewingIsLong = isLongFact(detail.viewing)
   const viewing = auction && (
     <Fact
       label={t('detail.facts.viewing')}
@@ -52,7 +52,7 @@ export function AuctionFacts({ detail }: { detail: ListingDetail }) {
             <Fact
               label={t('detail.facts.place')}
               lang={detail.auctionPlace === null ? undefined : 'de'}
-              className={isLong(detail.auctionPlace) ? 'col-span-2' : undefined}
+              className={isLongFact(detail.auctionPlace) ? 'col-span-2' : undefined}
             >
               {detail.auctionPlace ?? notStated}
             </Fact>
@@ -88,7 +88,7 @@ export function AuctionFacts({ detail }: { detail: ListingDetail }) {
             <Fact
               label={t('detail.numbers.zubehoer')}
               lang="de"
-              className={isLong(detail.zubehoer) ? 'col-span-full' : undefined}
+              className={isLongFact(detail.zubehoer) ? 'col-span-full' : undefined}
             >
               {detail.zubehoer}
             </Fact>
@@ -106,11 +106,6 @@ export function AuctionFacts({ detail }: { detail: ListingDetail }) {
       </FactList>
     </Card>
   )
-}
-
-/** Site text that needs more than one grid cell to stay readable. */
-function isLong(text: string | null): boolean {
-  return text !== null && text.length > 40
 }
 
 /**

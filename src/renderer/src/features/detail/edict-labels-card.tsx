@@ -5,25 +5,45 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '../../components/ui/collapsible'
-import { Fact, FactList } from './fact-list'
+import { cx } from '../../lib/cx'
+import { Fact, FactList, isLongFact } from './fact-list'
 
-/** Every label and value of the edict page as published, folded by default. */
+/** A value that needs a row of its own, such as the remarks. */
+const FULL_ROW = 120
+
+/**
+ * Every label and value of the edict page as published, folded by default.
+ * Folded, the card is its title row with the button that opens it.
+ */
 export function EdictLabelsCard({ labels }: { labels: Readonly<Record<string, string>> }) {
   const { t } = useTranslation()
   return (
-    <Card title={t('detail.labels.title')}>
-      <Collapsible>
-        <CollapsibleTrigger className="-ml-1.5">{t('detail.labels.show')}</CollapsibleTrigger>
+    <Collapsible>
+      {/* The space under the title belongs to the folded part, so the folded card has none. */}
+      <Card
+        title={t('detail.labels.title')}
+        actions={
+          <CollapsibleTrigger className="-mr-2.5">{t('detail.labels.show')}</CollapsibleTrigger>
+        }
+        className="[&>header]:mb-0 [&>header]:items-center"
+      >
         <CollapsibleContent>
-          <FactList columns={1} className="pt-4">
+          <FactList columns={3} wideColumns={4} className="pt-5">
             {Object.entries(labels).map(([label, value]) => (
-              <Fact key={label} label={<span lang="de">{label}</span>} lang="de">
+              <Fact
+                key={label}
+                label={<span lang="de">{label}</span>}
+                lang="de"
+                className={cx(
+                  value.length > FULL_ROW ? 'col-span-full' : isLongFact(value) && 'col-span-2',
+                )}
+              >
                 {value}
               </Fact>
             ))}
           </FactList>
         </CollapsibleContent>
-      </Collapsible>
-    </Card>
+      </Card>
+    </Collapsible>
   )
 }

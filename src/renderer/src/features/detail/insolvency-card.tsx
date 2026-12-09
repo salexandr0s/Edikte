@@ -5,19 +5,25 @@ import { Fact, FactList } from './fact-list'
 
 const CONTACT_FIELDS = ['name', 'address', 'phone', 'fax', 'email'] as const
 
-/** Contacts and text from the notice. Published links remain plain text. */
+/**
+ * Contacts and text from the notice: the administrator beside the deputy, the
+ * description below. Published links remain plain text.
+ */
 export function InsolvencyCard({ facts }: { facts: InsolvencyFacts }) {
   const { t } = useTranslation()
+  const paired = facts.deputy !== null
   return (
     <Card title={t('detail.insolvency.title')}>
-      <div className="flex flex-col gap-6">
-        <Contact role="administrator" contact={facts.administrator} />
-        {facts.deputy !== null && <Contact role="deputy" contact={facts.deputy} />}
+      <div className="flex flex-col gap-6 [&>*+*]:border-t [&>*+*]:border-border [&>*+*]:pt-6">
+        <div className={paired ? 'grid grid-cols-2 gap-x-10' : undefined}>
+          <Contact role="administrator" contact={facts.administrator} alone={!paired} />
+          {facts.deputy !== null && <Contact role="deputy" contact={facts.deputy} alone={false} />}
+        </div>
         {(facts.description !== null || facts.link !== null) && (
           <FactList columns={1}>
             {facts.description !== null && (
               <Fact label={t('detail.insolvency.description')} lang="de">
-                <span className="whitespace-pre-wrap">{facts.description}</span>
+                <span className="block max-w-3xl whitespace-pre-wrap">{facts.description}</span>
               </Fact>
             )}
             {facts.link !== null && (
@@ -32,21 +38,22 @@ export function InsolvencyCard({ facts }: { facts: InsolvencyFacts }) {
   )
 }
 
-function Contact({
-  role,
-  contact,
-}: {
+interface ContactProps {
   role: 'administrator' | 'deputy'
   contact: InsolvencyContact | null
-}) {
+  /** The only contact on the card, so its fields run across the full width. */
+  alone: boolean
+}
+
+function Contact({ role, contact, alone }: ContactProps) {
   const { t } = useTranslation()
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex min-w-0 flex-col gap-3">
       <h3 className="text-sm font-medium">{t(`detail.insolvency.${role}`)}</h3>
       {contact === null ? (
         <p className="text-sm text-fg-muted">{t('common.notStated')}</p>
       ) : (
-        <FactList columns={1}>
+        <FactList columns={alone ? 3 : 2} wideColumns={alone ? 5 : 3}>
           {CONTACT_FIELDS.map((field) => {
             const value = contact[field]
             if (value === null) return null

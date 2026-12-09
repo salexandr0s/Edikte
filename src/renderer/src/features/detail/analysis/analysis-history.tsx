@@ -83,7 +83,7 @@ export function AnalysisHistory({ history, latestId, viewedRunId, onView }: Anal
         {t('analysis.history.title')}
       </h3>
       {/* Two runs per row, with a rule above every row but the first. */}
-      <ul className="grid grid-cols-2 gap-x-10">
+      <ul className="-mb-2 grid grid-cols-2 gap-x-10">
         {earlier.map((run) => {
           const date = format.timestamp(runDate(run))
           return (
