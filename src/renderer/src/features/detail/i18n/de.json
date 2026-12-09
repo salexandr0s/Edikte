@@ -97,6 +97,7 @@
     "notes": {
       "title": "Notizen",
       "label": "Ihre Notizen zu diesem Objekt",
+      "empty": "Noch keine Notizen",
       "help": "Die Notizen werden nur auf diesem Computer gespeichert und bleiben beim Fall.",
       "length": "{{used}} von {{max}} Zeichen",
       "saving": "Wird gespeichert …",

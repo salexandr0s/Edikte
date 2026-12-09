@@ -112,39 +112,42 @@ function DocumentRow({ doc, progress, onDownloaded }: DocumentRowProps) {
   )
 
   return (
-    <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2">
-        <div
-          aria-hidden="true"
-          className="flex size-9 shrink-0 items-center justify-center rounded-md bg-fill-muted text-fg-muted"
-        >
-          <DocumentIcon />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p id={kindId} className="text-sm font-medium">
-            {t(`documents.kind.${doc.kind}`)}
-          </p>
-          {titleAddsToKind(doc.title, t(`documents.kind.${doc.kind}`, { lng: 'de' })) && (
-            <p lang="de" className="text-xs wrap-break-word text-fg-muted">
-              {doc.title}
+    <li className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
+      {/* One row per file. In a narrow card the buttons move below the name. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex min-w-0 grow basis-56 items-start gap-3">
+          <div
+            aria-hidden="true"
+            className="flex size-9 shrink-0 items-center justify-center rounded-md bg-fill-muted text-fg-muted"
+          >
+            <DocumentIcon />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p id={kindId} className="text-sm font-medium">
+              {t(`documents.kind.${doc.kind}`)}
             </p>
-          )}
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
-            {/* The Download button already says a file is not on this computer. */}
-            {(doc.downloaded || doc.removedAt !== null) && (
-              <Badge size="sm" variant={doc.downloaded ? 'success' : 'default'}>
-                {doc.downloaded ? t('documents.downloaded') : t('documents.notDownloaded')}
-              </Badge>
+            {titleAddsToKind(doc.title, t(`documents.kind.${doc.kind}`, { lng: 'de' })) && (
+              <p lang="de" className="text-xs wrap-break-word text-fg-muted">
+                {doc.title}
+              </p>
             )}
-            {doc.removedAt !== null && (
-              <Badge size="sm" variant="warning">
-                {t('documents.removed')}
-              </Badge>
-            )}
-            {meta !== '' && <span>{meta}</span>}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
+              {/* The Download button already says a file is not on this computer. */}
+              {(doc.downloaded || doc.removedAt !== null) && (
+                <Badge size="sm" variant={doc.downloaded ? 'success' : 'default'}>
+                  {doc.downloaded ? t('documents.downloaded') : t('documents.notDownloaded')}
+                </Badge>
+              )}
+              {doc.removedAt !== null && (
+                <Badge size="sm" variant="warning">
+                  {t('documents.removed')}
+                </Badge>
+              )}
+              {meta !== '' && <span>{meta}</span>}
+            </div>
           </div>
         </div>
-        <div className="col-start-2 flex flex-wrap gap-2">
+        <div className="ml-auto flex shrink-0 gap-2">
           {!doc.downloaded && doc.removedAt === null && (
             <Button
               size="sm"

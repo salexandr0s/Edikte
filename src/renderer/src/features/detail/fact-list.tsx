@@ -1,22 +1,42 @@
 import type { ReactNode } from 'react'
 import { cx } from '../../lib/cx'
 
+// The window is at least 960 px wide, so the counts need no fallback for narrow screens.
 const COLUMNS = {
   1: 'grid-cols-1',
-  2: 'grid-cols-1 sm:grid-cols-2',
-  3: 'grid-cols-2 lg:grid-cols-3',
-  4: 'grid-cols-2 lg:grid-cols-4',
+  2: 'grid-cols-2',
+  3: 'grid-cols-3',
+  4: 'grid-cols-4',
+} as const
+
+const WIDE_COLUMNS = {
+  4: 'xl:grid-cols-4',
+  5: 'xl:grid-cols-5',
+  6: 'xl:grid-cols-6',
 } as const
 
 interface FactListProps {
   columns?: keyof typeof COLUMNS
+  /** The count from a window width of 1280 px, where it differs. */
+  wideColumns?: keyof typeof WIDE_COLUMNS
   className?: string
   children: ReactNode
 }
 
 /** A description list of label and value pairs, laid out in a grid. */
-export function FactList({ columns = 2, className, children }: FactListProps) {
-  return <dl className={cx('grid gap-x-6 gap-y-5', COLUMNS[columns], className)}>{children}</dl>
+export function FactList({ columns = 2, wideColumns, className, children }: FactListProps) {
+  return (
+    <dl
+      className={cx(
+        'grid gap-x-6 gap-y-5',
+        COLUMNS[columns],
+        wideColumns !== undefined && WIDE_COLUMNS[wideColumns],
+        className,
+      )}
+    >
+      {children}
+    </dl>
+  )
 }
 
 interface FactProps {

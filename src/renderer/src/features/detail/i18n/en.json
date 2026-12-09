@@ -97,6 +97,7 @@
     "notes": {
       "title": "Notes",
       "label": "Your notes on this listing",
+      "empty": "No notes yet",
       "help": "Notes are saved on this computer only. They stay with the case.",
       "length": "{{used}} of {{max}} characters",
       "saving": "Saving…",

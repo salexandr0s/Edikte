@@ -29,10 +29,21 @@ export function AuctionFacts({ detail }: { detail: ListingDetail }) {
   const perLand = detail.area?.kind === 'grundflaeche'
   const approximate = detail.approximate.length > 0
   const zubehoer = detail.zubehoer === null ? null : knownZubehoer(detail.zubehoer)
+  // Short facts fill the grid first. Long site text follows on rows of its own.
+  const viewingIsLong = isLong(detail.viewing)
+  const viewing = auction && (
+    <Fact
+      label={t('detail.facts.viewing')}
+      lang={detail.viewing === null ? undefined : 'de'}
+      className={viewingIsLong ? 'col-span-full' : undefined}
+    >
+      {detail.viewing ?? notStated}
+    </Fact>
+  )
 
   return (
     <Card title={t(auction ? 'detail.facts.title' : 'detail.facts.noticeTitle')}>
-      <FactList columns={2}>
+      <FactList columns={3} wideColumns={4}>
         {auction && (
           <>
             <Fact label={t('detail.facts.auction')}>
@@ -41,18 +52,13 @@ export function AuctionFacts({ detail }: { detail: ListingDetail }) {
             <Fact
               label={t('detail.facts.place')}
               lang={detail.auctionPlace === null ? undefined : 'de'}
+              className={isLong(detail.auctionPlace) ? 'col-span-2' : undefined}
             >
               {detail.auctionPlace ?? notStated}
             </Fact>
-            <Fact
-              label={t('detail.facts.viewing')}
-              lang={detail.viewing === null ? undefined : 'de'}
-              className="col-span-full"
-            >
-              {detail.viewing ?? notStated}
-            </Fact>
           </>
         )}
+        {!viewingIsLong && viewing}
         <Fact label={t('detail.facts.court')} lang={detail.court === null ? undefined : 'de'}>
           {detail.court ?? notStated}
         </Fact>
@@ -79,14 +85,19 @@ export function AuctionFacts({ detail }: { detail: ListingDetail }) {
         )}
         {detail.zubehoer !== null &&
           (zubehoer === null ? (
-            <Fact label={t('detail.numbers.zubehoer')} lang="de" className="col-span-full">
+            <Fact
+              label={t('detail.numbers.zubehoer')}
+              lang="de"
+              className={isLong(detail.zubehoer) ? 'col-span-full' : undefined}
+            >
               {detail.zubehoer}
             </Fact>
           ) : (
-            <Fact label={t('detail.numbers.zubehoer')} className="col-span-full">
+            <Fact label={t('detail.numbers.zubehoer')}>
               {t(`detail.numbers.zubehoerValue.${zubehoer}`)}
             </Fact>
           ))}
+        {viewingIsLong && viewing}
         {detail.remarks !== null && (
           <Fact label={t('detail.facts.remarks')} className="col-span-full">
             <ClampedText text={detail.remarks} />
@@ -95,6 +106,11 @@ export function AuctionFacts({ detail }: { detail: ListingDetail }) {
       </FactList>
     </Card>
   )
+}
+
+/** Site text that needs more than one grid cell to stay readable. */
+function isLong(text: string | null): boolean {
+  return text !== null && text.length > 40
 }
 
 /**

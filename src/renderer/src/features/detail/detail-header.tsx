@@ -8,6 +8,7 @@ import {
   ChevronLeftIcon,
   ExternalLinkIcon,
   MapPinIcon,
+  PencilIcon,
   StarIcon,
 } from '../../components/ui/icons'
 import { useToast } from '../../components/ui/toast'
@@ -32,10 +33,12 @@ export function BackToListButton({ onBack }: { onBack: () => void }) {
 interface DetailHeaderProps {
   detail: ListingDetail
   onBack: () => void
+  /** The notes dock at the bottom of the screen, which the Notes button opens and closes. */
+  notes: { dockId: string; open: boolean; onToggle: () => void }
 }
 
 /** Back and the actions on one row, then status, title and address. */
-export function DetailHeader({ detail, onBack }: DetailHeaderProps) {
+export function DetailHeader({ detail, onBack, notes }: DetailHeaderProps) {
   const { t } = useTranslation()
   const format = useFormat()
   const openExternal = useOpenExternal()
@@ -52,6 +55,16 @@ export function DetailHeader({ detail, onBack }: DetailHeaderProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <BackToListButton onBack={onBack} />
         <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-expanded={notes.open}
+            aria-controls={notes.dockId}
+            onClick={notes.onToggle}
+          >
+            <PencilIcon className="text-fg-muted" />
+            {t('detail.notes.title')}
+          </Button>
           <StarToggle caseKey={detail.caseKey} starred={detail.starred} />
           <Button variant="outline" size="sm" onClick={() => void openExternal(detail.url)}>
             {t('detail.openOnSite', {

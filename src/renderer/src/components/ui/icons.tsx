@@ -159,6 +159,14 @@ export function DocumentIcon(props: IconProps) {
   )
 }
 
+export function PencilIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M11 2.5l2.5 2.5-8 8-3.5 1 1-3.5zM9.5 4L12 6.5" />
+    </Icon>
+  )
+}
+
 export function RefreshIcon(props: IconProps) {
   return (
     <Icon {...props}>
