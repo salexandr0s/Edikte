@@ -27,7 +27,10 @@ export interface CliLimits {
   signInTimeoutMs: number
   /** Login-shell and where.exe lookups. */
   lookupTimeoutMs: number
-  /** Wait between SIGTERM and SIGKILL, and for pipes to close after exit. */
+  /**
+   * Wait between SIGTERM and SIGKILL, for the last taskkill on Windows, and
+   * for pipes to close after exit.
+   */
   killGraceMs: number
 }
 
@@ -178,9 +181,11 @@ export function runCli(options: CliRunOptions): Promise<CliRunResult> {
       terminating = true
       signalTree(child, 'SIGTERM', options)
       later(options.killGraceMs, () => {
-        signalTree(child, 'SIGKILL', options)
-        // Ends the run even if a grandchild keeps the output pipes open.
-        later(options.killGraceMs, finish)
+        // The last wait starts once the CLI itself has been killed, which on Windows is
+        // after taskkill. It ends the run even if a grandchild keeps the output pipes open.
+        signalTree(child, 'SIGKILL', options, () => {
+          if (!settled) later(options.killGraceMs, finish)
+        })
       })
     }
 
@@ -317,45 +322,55 @@ export function runCli(options: CliRunOptions): Promise<CliRunResult> {
   })
 }
 
+/**
+ * Signals the CLI and the processes it started. `onSent` runs once the signal
+ * is out: at once on macOS and Linux, after taskkill on Windows.
+ */
 function signalTree(
   child: ChildProcess,
   signal: 'SIGTERM' | 'SIGKILL',
-  options: Pick<CliRunOptions, 'platform' | 'spawn' | 'env'>,
+  options: Pick<CliRunOptions, 'platform' | 'spawn' | 'env' | 'killGraceMs'>,
+  onSent: () => void = () => {},
 ): void {
   const pid = child.pid
-  if (pid === undefined) return
+  if (pid === undefined) {
+    onSent()
+    return
+  }
   if (options.platform === 'win32') {
-    killTreeOnWindows(pid, child, signal === 'SIGKILL', options)
+    killTreeOnWindows(pid, child, signal === 'SIGKILL', options, onSent)
     return
   }
   try {
     process.kill(-pid, signal)
   } catch {
-    try {
-      child.kill(signal)
-    } catch {
-      // Already gone.
-    }
+    killQuietly(child, signal)
   }
+  onSent()
 }
 
 /**
  * Windows has no SIGTERM, so both steps run `taskkill /T /F`: killing node.exe
  * alone would leave a codex.exe that codex.js started. The CLI itself is
- * killed directly when taskkill cannot start or fails, and after the last step.
+ * killed directly when taskkill cannot start or fails, and at the last step
+ * once taskkill is done or has used up the grace period. `onDone` runs after
+ * that, so the caller never ends the run before the CLI has been killed.
  */
 function killTreeOnWindows(
   pid: number,
   child: ChildProcess,
   lastStep: boolean,
-  options: Pick<CliRunOptions, 'spawn' | 'env'>,
+  options: Pick<CliRunOptions, 'spawn' | 'env' | 'killGraceMs'>,
+  onDone: () => void,
 ): void {
-  const killChild = (): void => {
-    try {
-      child.kill('SIGKILL')
-    } catch {
-      // Already gone.
-    }
+  let done = false
+  let limit: NodeJS.Timeout | undefined
+  const end = (killCli: boolean): void => {
+    if (done) return
+    done = true
+    clearTimeout(limit)
+    if (killCli) killQuietly(child, 'SIGKILL')
+    onDone()
   }
   const systemRoot = options.env.SystemRoot ?? 'C:\\Windows'
   try {
@@ -364,12 +379,20 @@ function killTreeOnWindows(
       ['/T', '/F', '/PID', String(pid)],
       { stdio: 'ignore', windowsHide: true, shell: false },
     )
-    killer.on('error', killChild)
-    killer.on('exit', (code) => {
-      if (code !== 0 || lastStep) killChild()
-    })
+    killer.on('error', () => end(true))
+    killer.on('exit', (code) => end(code !== 0 || lastStep))
+    // A taskkill slower than the grace period keeps running and may still stop the tree.
+    if (lastStep) limit = setTimeout(() => end(true), options.killGraceMs)
   } catch {
-    killChild()
+    end(true)
+  }
+}
+
+function killQuietly(child: ChildProcess, signal: 'SIGTERM' | 'SIGKILL'): void {
+  try {
+    child.kill(signal)
+  } catch {
+    // Already gone.
   }
 }
 

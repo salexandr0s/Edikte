@@ -11,7 +11,11 @@ afterEach(async () => {
   fake = null
 })
 
-describe.skipIf(process.platform === 'win32')('a CLI installed as an npm script', () => {
+// detect() starts the CLI five times, one after the other. On a busy machine each start
+// can take over a second, so this suite gets the time the other provider suites have.
+const TIMEOUT = { timeout: 20_000 }
+
+describe.skipIf(process.platform === 'win32')('a CLI installed as an npm script', TIMEOUT, () => {
   it('runs `node <script>` with a node from the npm prefix when PATH has none', async () => {
     fake = await createFakeCli({
       version: 'codex-cli 0.154.0',
