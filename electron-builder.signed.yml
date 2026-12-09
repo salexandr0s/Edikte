@@ -1,8 +1,8 @@
 # The signed and notarised macOS build: `npm run dist:mac:signed`, on the Mac
 # whose keychain holds the Developer ID certificate. scripts/dist-mac-signed.mjs
-# passes the certificate as mac.identity and the notarytool profile through the
-# environment, then signs, notarises and checks the disk image. CI keeps
-# building the unsigned packages from electron-builder.yml.
+# passes the certificate as mac.identity, has Apple notarise the app and the
+# disk image, and checks both. CI keeps building the unsigned packages from
+# electron-builder.yml.
 extends: electron-builder.yml
 
 electronFuses:
@@ -16,3 +16,10 @@ mac:
   gatekeeperAssess: false
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.plist
+  # The script uploads to Apple itself, so it can wait for an unlocked Keychain.
+  notarize: false
+  # Without this, every non-text file gets a signature of its own, each with a
+  # timestamp fetched from Apple: the 223 locale files alone take minutes.
+  # These files are data. The signature of the bundle around them seals them.
+  signIgnore:
+    - '\.(pak|dat|bin|icns|asar|nib)$'
