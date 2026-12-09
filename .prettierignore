@@ -9,3 +9,5 @@ package-lock.json
 src/main/db/migrations/
 # Raw site HTML and recorded provider output must stay byte-for-byte.
 tests/**/fixtures/
+# Other checkouts of this repo, made by agent sessions; each one is checked on its own.
+.claude/worktrees/
