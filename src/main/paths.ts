@@ -10,6 +10,8 @@ export interface AppPaths {
   logs: string
   /** Map tiles fetched for the listings map, one file per tile. */
   tiles: string
+  /** Size and position of the main window when it was last used. */
+  windowState: string
 }
 
 export function resolveAppPaths(userData: string): AppPaths {
@@ -20,5 +22,6 @@ export function resolveAppPaths(userData: string): AppPaths {
     secrets: path.join(userData, 'secrets.json'),
     logs: path.join(userData, 'logs'),
     tiles: path.join(userData, 'tiles'),
+    windowState: path.join(userData, 'window-state.json'),
   }
 }

@@ -6,6 +6,7 @@ import {
   nativeTheme,
   powerMonitor,
   protocol,
+  screen,
   session,
   type OpenDialogOptions,
 } from 'electron'
@@ -27,7 +28,7 @@ import { createNominatimGeocoder, NOMINATIM_PROVIDER } from './geocode'
 import { createEventEmitter } from './ipc/events'
 import { createIpcRouter } from './ipc/handle'
 import { registerIpcHandlers } from './ipc/register'
-import { log } from './log'
+import { configureLogFile, log } from './log'
 import { installTileProtocol, TILE_SCHEME_PRIVILEGES } from './map'
 import { resolveAppPaths } from './paths'
 import { EdikteClient, userAgent } from './scraper/client'
@@ -51,6 +52,7 @@ import { formatNativeNotification } from './services/notifications/native-format
 import { notificationIdFromLaunchInfo } from './services/notifications/native-activation'
 import { runSmokeCheck } from './smoke-check'
 import { showStartupError } from './startup-error'
+import { readWindowState, resolveBounds, trackWindowState } from './window-state'
 
 // Before anything reads app paths or safeStorage: both derive from the name.
 app.setName('Edikte')
@@ -84,6 +86,8 @@ const devIcon = app.isPackaged
     )
 const trust = createRendererTrust({ devServerUrl, rendererIndexFile })
 const SHUTDOWN_LIMIT_MS = 5000
+const DEFAULT_WINDOW = { width: 1280, height: 820 }
+const MIN_WINDOW = { width: 960, height: 600 }
 
 interface Services {
   sync: SyncService
@@ -127,6 +131,9 @@ function start(): void {
   installSessionGuards(session.defaultSession, trust)
   if (devIcon !== undefined) app.dock?.setIcon(devIcon)
   const paths = resolveAppPaths(app.getPath('userData'))
+  // Before the database opens, so a failed upgrade is in the file too.
+  configureLogFile(paths.logs)
+  log.info('app', `Edikte ${app.getVersion()} started on ${process.platform} ${process.arch}`)
   const db = openDatabase(paths.database)
   database = db
   ensurePresetFilters(db)
@@ -179,7 +186,7 @@ function start(): void {
               } catch (error) {
                 log.error('notifications', 'The desktop notification is no longer stored', error)
               }
-              showMainWindow()
+              showMainWindow(paths.windowState)
             }
           },
           format: (notification) => {
@@ -262,7 +269,7 @@ function start(): void {
     emit,
   })
 
-  mainWindow = createMainWindow()
+  mainWindow = createMainWindow(paths.windowState)
   if (earlyNotificationOpen !== null) {
     try {
       notifications.requestOpen(earlyNotificationOpen)
@@ -273,7 +280,9 @@ function start(): void {
   }
   if (smokeTest) runSmokeCheck(mainWindow)
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) mainWindow = createMainWindow()
+    if (BrowserWindow.getAllWindows().length === 0) {
+      mainWindow = createMainWindow(paths.windowState)
+    }
   })
 
   // Detection runs CLIs, so it waits for the window; failures end up in each status.
@@ -295,19 +304,25 @@ function start(): void {
   notifications.start()
 }
 
-function showMainWindow(): void {
-  if (mainWindow === null || mainWindow.isDestroyed()) mainWindow = createMainWindow()
+function showMainWindow(stateFile: string): void {
+  if (mainWindow === null || mainWindow.isDestroyed()) mainWindow = createMainWindow(stateFile)
   if (mainWindow.isMinimized()) mainWindow.restore()
   mainWindow.show()
   mainWindow.focus()
 }
 
-function createMainWindow(): BrowserWindow {
+/** Opens the main window where it was last used; `stateFile` holds that size and position. */
+function createMainWindow(stateFile: string): BrowserWindow {
+  const restored = resolveBounds(
+    readWindowState(stateFile),
+    screen.getAllDisplays().map((display) => display.workArea),
+    DEFAULT_WINDOW,
+    MIN_WINDOW,
+  )
   const window = new BrowserWindow({
-    width: 1280,
-    height: 820,
-    minWidth: 960,
-    minHeight: 600,
+    ...restored.bounds,
+    minWidth: MIN_WINDOW.width,
+    minHeight: MIN_WINDOW.height,
     show: false,
     title: 'Edikte',
     icon: devIcon,
@@ -322,7 +337,12 @@ function createMainWindow(): BrowserWindow {
       devTools: !app.isPackaged,
     },
   })
-  window.once('ready-to-show', () => window.show())
+  window.once('ready-to-show', () => {
+    // Here and not earlier: on Windows maximize() shows the window at once, still unpainted.
+    if (restored.maximized) window.maximize()
+    window.show()
+  })
+  trackWindowState(window, stateFile, restored.maximized)
   window.on('closed', () => {
     if (mainWindow === window) mainWindow = null
   })
