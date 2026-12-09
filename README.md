@@ -45,8 +45,8 @@ Die App ist für den privaten Gebrauch gedacht. Sie ist kein Angebot des Bundesm
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/detail-de-light.png" alt="Detailansicht einer Liegenschaft mit Schätzwert, geringstem Gebot, Preis pro m², KI-Analyse und Dokumenten">
-      <sub><b>Detail:</b> Kennzahlen, KI-Analyse mit Risiken und die Dokumente der Liegenschaft.</sub>
+      <img src="docs/screenshots/detail-de-light.png" alt="Detailansicht einer Liegenschaft mit Schätzwert, geringstem Gebot, Preis pro m², Angaben zur Versteigerung und Dokumenten">
+      <sub><b>Detail:</b> Kennzahlen, Angaben zur Versteigerung und die Dokumente der Liegenschaft; darunter folgt die KI-Analyse.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/map-de-light.jpg" alt="Kartenansicht mit Preismarken für die Liegenschaften">
@@ -209,8 +209,8 @@ The app is meant for personal use. It is not a service of the Austrian Federal M
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/detail-en-light.png" alt="Detail view of a property with appraised value, minimum bid, price per m², AI analysis and documents">
-      <sub><b>Detail:</b> key figures, the AI analysis with its risks, and the property's documents.</sub>
+      <img src="docs/screenshots/detail-en-light.png" alt="Detail view of a property with appraised value, minimum bid, price per m², auction details and documents">
+      <sub><b>Detail:</b> key figures, auction details and the property's documents; the AI analysis follows below.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/map-en-light.jpg" alt="Map view with price markers for the properties">
