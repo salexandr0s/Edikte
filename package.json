@@ -1,7 +1,7 @@
 {
   "name": "edikte",
   "productName": "Edikte",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "Desktop app for Austrian court auction listings with Gutachten review and price per m² filters",
   "license": "UNLICENSED",
