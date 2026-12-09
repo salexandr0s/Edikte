@@ -82,20 +82,13 @@ Welchen Chip Ihr Mac hat, steht im Apple-Menü unter „Über diesen Mac“. Die
 
 `SHA256SUMS.txt` enthält die SHA-256-Prüfsummen aller Dateien eines Releases. Auf dem Mac berechnen Sie die Prüfsumme im Terminal mit `shasum -a 256 <Datei>`, unter Windows in der PowerShell mit `Get-FileHash <Datei>`.
 
-### Nicht signierte App öffnen
+### Erster Start
 
-Die Builds sind nicht mit einem Entwicklerzertifikat signiert. Deshalb müssen Sie die App beim ersten Start einmal ausdrücklich zulassen.
+macOS: Seit Version 0.3.1 sind die Mac-Pakete mit einer Developer ID von Block Consult GmbH signiert und von Apple notarisiert. Beim ersten Start fragt macOS, ob Sie die aus dem Internet geladene App öffnen möchten. Klicken Sie auf „Öffnen“.
 
-macOS:
+Wenn Sie von Version 0.3.0 oder älter aktualisieren, kann macOS einmal Ihr Anmeldepasswort verlangen, damit Edikte weiter auf seinen Schlüssel „Edikte Safe Storage“ im Schlüsselbund zugreifen kann.
 
-1. Öffnen Sie Edikte. macOS meldet, dass die App nicht geöffnet wurde. Klicken Sie auf „Fertig“.
-2. Öffnen Sie „Systemeinstellungen“ > „Datenschutz & Sicherheit“ und scrollen Sie nach unten zu „Sicherheit“.
-3. Klicken Sie bei der Meldung zu Edikte auf „Dennoch öffnen“ und bestätigen Sie mit Ihrem Passwort oder mit Touch ID.
-4. Klicken Sie im nächsten Fenster noch einmal auf „Dennoch öffnen“.
-
-Danach startet Edikte ohne diese Abfrage. Nach dem Download einer neuen Version kann sie wieder erscheinen.
-
-Windows: SmartScreen meldet „Der Computer wurde durch Windows geschützt“. Klicken Sie auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“.
+Windows: Der Installer ist nicht mit einem Entwicklerzertifikat signiert. SmartScreen meldet „Der Computer wurde durch Windows geschützt“. Klicken Sie auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“.
 
 ### KI-Anbieter verbinden
 
@@ -164,12 +157,12 @@ Ein gebautes Paket prüfen Sie mit dem Selbsttest. Er startet die App mit einem 
 node scripts/run-self-check.mjs dist/mac-arm64/Edikte.app/Contents/MacOS/Edikte
 ```
 
-Signierte und notarisierte Mac-Pakete entstehen auf einem Mac, dessen Schlüsselbund ein Zertifikat „Developer ID Application“ und ein notarytool-Profil enthält. Das Skript baut für arm64 und x64, signiert mit der Hardened Runtime, lässt die App und das Disk-Image von Apple notarisieren und prüft das Ergebnis mit `codesign`, Gatekeeper und dem Selbsttest. Die Pakete aus dem Release-Workflow auf GitHub bleiben unsigniert.
+Signierte und notarisierte Mac-Pakete entstehen auf einem Mac, dessen Schlüsselbund ein Zertifikat „Developer ID Application“ und ein notarytool-Profil enthält. Das Skript baut für arm64 und x64, signiert mit der Hardened Runtime, lässt die App und das Disk-Image von Apple notarisieren und prüft das Ergebnis mit `codesign`, Gatekeeper und dem Selbsttest. Signieren funktioniert auch bei gesperrtem Bildschirm, die Anmeldung bei Apple nicht: Mit `--wait-for-unlock` wartet das Skript vor dem Hochladen, bis der Mac entsperrt ist. Der Release-Workflow auf GitHub baut weiterhin unsignierte Pakete.
 
 ```sh
 EDIKTE_MAC_IDENTITY=<SHA-1-Fingerabdruck des Zertifikats> \
 EDIKTE_NOTARY_PROFILE=<notarytool-Profil> \
-npm run dist:mac:signed
+npm run dist:mac:signed -- --wait-for-unlock
 ```
 
 Für ein Release erhöhen Sie die Version und pushen den Tag:
@@ -179,7 +172,7 @@ npm version patch -m "chore(release): %s"
 git push --follow-tags
 ```
 
-Der Workflow „Release“ baut die Pakete für macOS (arm64 und x64) und Windows (x64), prüft jedes Paket mit dem Selbsttest und legt einen Release-Entwurf mit `SHA256SUMS.txt` an. Den Entwurf veröffentlichen Sie danach selbst auf GitHub. Ein manueller Lauf über „Run workflow“ baut die Pakete ohne Release. Sie bleiben 14 Tage als Artefakte des Laufs erhalten.
+Der Workflow „Release“ baut die Pakete für macOS (arm64 und x64) und Windows (x64), prüft jedes Paket mit dem Selbsttest und legt einen Release-Entwurf mit `SHA256SUMS.txt` an. Seine Mac-Pakete sind unsigniert: Ersetzen Sie sie im Entwurf durch die Pakete aus `npm run dist:mac:signed` und erneuern Sie `SHA256SUMS.txt`. Den Entwurf veröffentlichen Sie danach selbst auf GitHub. Ein manueller Lauf über „Run workflow“ baut die Pakete ohne Release. Sie bleiben 14 Tage als Artefakte des Laufs erhalten.
 
 Die Regeln für Code, Daten und Tests stehen in [CLAUDE.md](CLAUDE.md).
 
@@ -253,20 +246,13 @@ To see which chip your Mac has, choose "About This Mac" from the Apple menu. The
 
 `SHA256SUMS.txt` lists the SHA-256 checksums of all files in a release. On a Mac, compute a checksum in Terminal with `shasum -a 256 <file>`. On Windows, use `Get-FileHash <file>` in PowerShell.
 
-### Opening the unsigned app
+### First start
 
-The builds are not signed with a developer certificate, so you have to allow the app once when you first start it.
+macOS: Since version 0.3.1 the Mac packages are signed with a Developer ID from Block Consult GmbH and notarised by Apple. On first start, macOS asks whether you want to open the app downloaded from the internet. Click "Open".
 
-macOS:
+If you update from version 0.3.0 or earlier, macOS may ask once for your login password so that Edikte can keep using its "Edikte Safe Storage" key in the Keychain.
 
-1. Open Edikte. macOS reports that the app was not opened. Click "Done".
-2. Open "System Settings" > "Privacy & Security" and scroll down to "Security".
-3. Next to the message about Edikte, click "Open Anyway" and confirm with your password or Touch ID.
-4. In the next window, click "Open Anyway" again.
-
-After that, Edikte starts without asking. The prompt can come back after you download a new version.
-
-Windows: SmartScreen shows "Windows protected your PC". Click "More info", then "Run anyway".
+Windows: The installer is not signed with a developer certificate. SmartScreen shows "Windows protected your PC". Click "More info", then "Run anyway".
 
 ### Connecting an AI provider
 
@@ -335,12 +321,12 @@ The self-check tests a packaged build. It starts the app with an empty temporary
 node scripts/run-self-check.mjs dist/mac-arm64/Edikte.app/Contents/MacOS/Edikte
 ```
 
-Signed and notarised Mac packages are built on a Mac whose keychain holds a Developer ID Application certificate and a notarytool profile. The script builds for arm64 and x64, signs with the hardened runtime, has Apple notarise the app and the disk image, and checks the result with `codesign`, Gatekeeper and the self-check. The packages from the release workflow on GitHub stay unsigned.
+Signed and notarised Mac packages are built on a Mac whose keychain holds a Developer ID Application certificate and a notarytool profile. The script builds for arm64 and x64, signs with the hardened runtime, has Apple notarise the app and the disk image, and checks the result with `codesign`, Gatekeeper and the self-check. Signing works while the screen is locked, but the sign-in to Apple does not: with `--wait-for-unlock` the script waits before uploading until the Mac is unlocked. The release workflow on GitHub still builds unsigned packages.
 
 ```sh
 EDIKTE_MAC_IDENTITY=<SHA-1 fingerprint of the certificate> \
 EDIKTE_NOTARY_PROFILE=<notarytool profile> \
-npm run dist:mac:signed
+npm run dist:mac:signed -- --wait-for-unlock
 ```
 
 To release, raise the version and push the tag:
@@ -350,7 +336,7 @@ npm version patch -m "chore(release): %s"
 git push --follow-tags
 ```
 
-The Release workflow builds the packages for macOS (arm64 and x64) and Windows (x64), runs the self-check on each package and creates a draft release with `SHA256SUMS.txt`. You publish the draft on GitHub yourself. A manual run with "Run workflow" builds the packages without a release and keeps them as run artifacts for 14 days.
+The Release workflow builds the packages for macOS (arm64 and x64) and Windows (x64), runs the self-check on each package and creates a draft release with `SHA256SUMS.txt`. Its Mac packages are unsigned: replace them in the draft with the packages from `npm run dist:mac:signed` and regenerate `SHA256SUMS.txt`. You then publish the draft on GitHub yourself. A manual run with "Run workflow" builds the packages without a release and keeps them as run artifacts for 14 days.
 
 The rules for code, data and tests are in [CLAUDE.md](CLAUDE.md).
 
