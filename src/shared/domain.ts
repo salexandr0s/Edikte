@@ -307,6 +307,13 @@ export const SyncRunSummarySchema = z.object({
 })
 export type SyncRunSummary = z.infer<typeof SyncRunSummarySchema>
 
+/** A run as the sync history shows it, with the pages it could not read. */
+export const SyncRunDetailSchema = SyncRunSummarySchema.extend({
+  /** One line per page that could not be read: edict ID, error code and message. */
+  errors: z.array(z.string()),
+})
+export type SyncRunDetail = z.infer<typeof SyncRunDetailSchema>
+
 export const SyncStatusSchema = z.object({
   state: z.enum(['idle', 'running', 'cancelling']),
   phase: z.enum(['list', 'details', 'kurzgutachten']).nullable(),

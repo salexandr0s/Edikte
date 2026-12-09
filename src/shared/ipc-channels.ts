@@ -8,6 +8,7 @@ export const INVOKE_CHANNELS = [
   'sync:start',
   'sync:cancel',
   'sync:status',
+  'sync:history',
   'listings:query',
   'listings:queryCollection',
   'dashboard:get',

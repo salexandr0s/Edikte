@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm'
-import type { SyncRunSummary } from '@shared/domain'
+import type { SyncRunDetail, SyncRunSummary } from '@shared/domain'
 import type { Bundesland, EdictSource } from '@shared/enums'
 import type { AppErrorCode } from '@shared/errors'
 import type {
@@ -115,6 +115,16 @@ export function lastFinishedRun(db: AppDatabase, source: EdictSource): SyncRunSu
       .limit(1)
       .get() ?? null
   )
+}
+
+/** The newest runs of every source and scope, newest first, for the sync history. */
+export function listSyncRuns(db: AppDatabase, limit: number): SyncRunDetail[] {
+  return db
+    .select({ ...summaryColumns, errors: syncRuns.errors })
+    .from(syncRuns)
+    .orderBy(desc(syncRuns.id))
+    .limit(limit)
+    .all()
 }
 
 /** Failures that come from an answer of the site, so retrying soon would not help. */

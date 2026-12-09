@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/button'
 import { useApp } from '../../lib/app-context'
 import { useFormat } from '../../lib/format'
 import { displaySyncStatus } from '../listings/sync-summary'
+import { SyncHistory } from './sync-history'
 
 export function SourceHealth({
   coverage,
@@ -45,6 +46,7 @@ export function SourceHealth({
           )
         })}
       </ul>
+      <SyncHistory />
       <div className="flex flex-col gap-1 text-xs text-fg-muted">
         <p>{t('dashboard.baseline')}</p>
         {trackingStartedAt !== null && (

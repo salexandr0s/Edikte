@@ -1,24 +1,17 @@
 import type { TFunction } from 'i18next'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { SyncRunSummary, SyncStatus } from '@shared/domain'
+import type { SyncStatus } from '@shared/domain'
 import type { EdictSource } from '@shared/enums'
-import { Badge, type BadgeVariant } from '../../components/ui/badge'
+import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
 import { AlertIcon, RefreshIcon } from '../../components/ui/icons'
 import { ProgressBar } from '../../components/ui/progress-bar'
 import { cx } from '../../lib/cx'
 import { useFormat } from '../../lib/format'
+import { RUN_VARIANT } from './sync-badge'
 import { summarizeRuns } from './sync-summary'
 import type { SyncControls } from './use-sync'
-
-const RUN_VARIANT: Readonly<Record<SyncRunSummary['status'], BadgeVariant>> = {
-  running: 'primary',
-  ok: 'success',
-  degraded: 'warning',
-  failed: 'danger',
-  cancelled: 'default',
-}
 
 interface SyncBarProps {
   sync: SyncControls

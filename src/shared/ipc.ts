@@ -14,6 +14,7 @@ import {
   SavedFilterSchema,
   SettingsPatchSchema,
   SettingsSchema,
+  SyncRunDetailSchema,
   SyncStatusSchema,
   UserStateSchema,
 } from './domain'
@@ -72,6 +73,10 @@ export const ipcContract = {
   },
   'sync:cancel': { request: none, response: SyncStatusSchema },
   'sync:status': { request: none, response: SyncStatusSchema },
+  'sync:history': {
+    request: z.object({ limit: z.number().int().min(1).max(100).default(20) }).strict(),
+    response: z.array(SyncRunDetailSchema),
+  },
 
   'listings:query': { request: ListingQuerySchema, response: ListingPageSchema },
   'listings:queryCollection': { request: ListingCollectionSchema, response: CollectionPageSchema },

@@ -49,6 +49,18 @@
     "syncFailed": "The latest sync failed. Earlier results remain available.",
     "syncDegraded": "The latest sync was incomplete. Earlier results remain available.",
     "syncCancelled": "The latest sync was cancelled.",
+    "history": {
+      "title": "Sync history",
+      "empty": "No sync has run yet.",
+      "loadFailed": "The sync history could not be loaded.",
+      "when": "{{time}} · {{kind}}",
+      "kind": {
+        "full": "Whole list",
+        "incremental": "Changes only"
+      },
+      "counts": "{{listed}} listed, {{changed}} changed, {{removed}} removed",
+      "detailsOf": "Technical details: {{source}}, {{time}}"
+    },
     "firstImportTitle": "Import listings",
     "firstImportText": "Sync your selected sources to see the properties that match your searches.",
     "baseline": "The first import establishes a baseline. Imported properties count towards your matching total; later discoveries appear as new.",

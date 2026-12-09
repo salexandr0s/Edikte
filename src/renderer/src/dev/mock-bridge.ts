@@ -13,6 +13,7 @@ import {
   type RelatedEdict,
   type SavedFilter,
   type Settings,
+  type SyncRunDetail,
   type SyncRunSummary,
   type SyncStatus,
   type UserState,
@@ -118,6 +119,11 @@ function createHandlers(state: MockState, emit: Emit): MockHandlers {
     state.sync.lastRuns.map((run) => [run.source, run]),
   )
   let nextRunId = Math.max(0, ...state.sync.lastRuns.map((run) => run.id)) + 1
+  /** Every finished run for the sync history, oldest first. */
+  const runHistory: SyncRunDetail[] = [
+    ...fakeEarlierRuns(state.settings),
+    ...state.sync.lastRuns.map(runDetail),
+  ]
   let geocodeRunning = false
   let nextFilterId = Math.max(...state.filters.map((filter) => filter.id)) + 1
 
@@ -176,7 +182,9 @@ function createHandlers(state: MockState, emit: Emit): MockHandlers {
 
   /** Ends the run in progress with `status` and goes on with the pass. */
   const finishRun = (run: SyncRunSummary, status: SyncRunSummary['status']) => {
-    finishedRuns.set(run.source, { ...run, status, finishedAt: new Date().toISOString() })
+    const finished = { ...run, status, finishedAt: new Date().toISOString() }
+    finishedRuns.set(run.source, finished)
+    runHistory.push(runDetail(finished))
     startNextRun(run.kind)
     emit('sync:progress', state.sync)
     if (status === 'ok') emit('listings:changed', { edictIds: null })
@@ -240,6 +248,11 @@ function createHandlers(state: MockState, emit: Emit): MockHandlers {
     },
 
     'sync:status': () => state.sync,
+    'sync:history': ({ limit }) => {
+      const { current } = state.sync
+      const running = current === null ? [] : [runDetail(current)]
+      return [...runHistory, ...running].slice(-limit).reverse()
+    },
     'sync:start': ({ full }) => {
       if (state.sync.state !== 'idle') throw new AppError('busy', 'A sync is already running')
       // One pass reads the enabled sources one after the other, each in a run of its own.
@@ -380,16 +393,60 @@ function createState(): MockState {
       done: 0,
       total: 0,
       current: null,
-      lastRuns: fakeFirstRuns(settings),
+      lastRuns: fakeLatestRuns(settings),
     },
   }
 }
 
-/** The first sync of the enabled sources: one finished run each, and every run ok. */
-function fakeFirstRuns(settings: Settings): SyncRunSummary[] {
-  const runs: Readonly<Record<EdictSource, SyncRunSummary>> = {
+function runDetail(run: SyncRunSummary): SyncRunDetail {
+  return { ...run, errors: [] }
+}
+
+/** Two runs from the day before that went wrong, so the sync history shows those states. */
+function fakeEarlierRuns(settings: Settings): SyncRunDetail[] {
+  const runs: Readonly<Record<EdictSource, SyncRunDetail>> = {
     court_auction: {
       id: 1,
+      source: 'court_auction',
+      kind: 'incremental',
+      status: 'ok',
+      startedAt: '2026-11-03T07:00:00.000Z',
+      finishedAt: '2026-11-03T07:03:40.000Z',
+      listed: 9,
+      fetched: 7,
+      changed: 3,
+      removed: 0,
+      requests: 17,
+      note: '2 of 9 edict pages could not be read',
+      errors: [
+        '00000000000000000000000000000a11: site_changed: The edict page has no Schätzwert label',
+        '00000000000000000000000000000a12: network: The request timed out',
+      ],
+    },
+    insolvency_sale: {
+      id: 2,
+      source: 'insolvency_sale',
+      kind: 'incremental',
+      status: 'failed',
+      startedAt: '2026-11-03T07:03:40.000Z',
+      finishedAt: '2026-11-03T07:03:42.000Z',
+      listed: 0,
+      fetched: 0,
+      changed: 0,
+      removed: 0,
+      requests: 1,
+      note: 'site_unavailable: The site answered 503',
+      errors: [],
+    },
+  }
+  return enabledSources(settings).map((source) => runs[source])
+}
+
+/** The newest sync of the enabled sources: one finished run each, and every run ok. */
+function fakeLatestRuns(settings: Settings): SyncRunSummary[] {
+  const runs: Readonly<Record<EdictSource, SyncRunSummary>> = {
+    court_auction: {
+      id: 3,
       source: 'court_auction',
       kind: 'full',
       status: 'ok',
@@ -403,7 +460,7 @@ function fakeFirstRuns(settings: Settings): SyncRunSummary[] {
       note: null,
     },
     insolvency_sale: {
-      id: 2,
+      id: 4,
       source: 'insolvency_sale',
       kind: 'full',
       status: 'ok',

@@ -7,6 +7,7 @@ import { getListing, queryListings } from '../db/listing-store'
 import { getDashboard } from '../db/dashboard-store'
 import { queryListingCollection } from '../db/collection-store'
 import { createNotificationStore } from '../db/notification-store'
+import { listSyncRuns } from '../db/sync-store'
 import { deleteFilter, listSavedFilters, saveFilter, updateUserState } from '../db/user-store'
 import type { AppPaths } from '../paths'
 import { openExternalUrl } from '../security'
@@ -52,6 +53,7 @@ export function registerIpcHandlers(router: IpcRouter, services: IpcServices): v
     return sync.status()
   })
   router.handle('sync:status', () => sync.status())
+  router.handle('sync:history', ({ limit }) => listSyncRuns(db, limit))
 
   router.handle('listings:query', (query) => queryListings(db, query))
   router.handle('listings:queryCollection', (collection) => queryListingCollection(db, collection))

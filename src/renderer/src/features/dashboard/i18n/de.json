@@ -49,6 +49,18 @@
     "syncFailed": "Die letzte Synchronisierung ist fehlgeschlagen. Frühere Ergebnisse bleiben verfügbar.",
     "syncDegraded": "Die letzte Synchronisierung war unvollständig. Frühere Ergebnisse bleiben verfügbar.",
     "syncCancelled": "Die letzte Synchronisierung wurde abgebrochen.",
+    "history": {
+      "title": "Verlauf der Synchronisierungen",
+      "empty": "Bisher wurde nicht synchronisiert.",
+      "loadFailed": "Der Verlauf konnte nicht geladen werden.",
+      "when": "{{time}} · {{kind}}",
+      "kind": {
+        "full": "Gesamte Liste",
+        "incremental": "Nur Änderungen"
+      },
+      "counts": "{{listed}} gelistet, {{changed}} geändert, {{removed}} entfernt",
+      "detailsOf": "Technische Details: {{source}}, {{time}}"
+    },
     "firstImportTitle": "Objekte importieren",
     "firstImportText": "Synchronisieren Sie Ihre gewählten Quellen. Hier sehen Sie anschließend die Treffer Ihrer gespeicherten Suchen.",
     "baseline": "Der erste Import bildet den Ausgangsstand. Importierte Objekte zählen zu Ihren Treffern; spätere Funde erscheinen als neu.",
