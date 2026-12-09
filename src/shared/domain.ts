@@ -381,12 +381,15 @@ export type AnalysisProgress = z.infer<typeof AnalysisProgressSchema>
 // ── Settings and app info ──────────────────────────────────────────────────
 
 export const LanguageSettingSchema = z.enum(['system', 'de', 'en'])
+/** Light or dark for the whole app; `system` follows the operating system. */
+export const ThemeSettingSchema = z.enum(['system', 'light', 'dark'])
 
 // Each setting without its default. Zod 4 applies a default even inside an
 // optional field, so a patch schema that inherited the defaults would reset
 // every field a patch leaves out.
 const settingsFields = {
   language: LanguageSettingSchema,
+  theme: ThemeSettingSchema,
   syncBundeslaender: z.array(BundeslandSchema).min(1),
   /** The sections the sync reads and the list shows. */
   syncSources: z.array(EdictSourceSchema).min(1),
@@ -406,6 +409,7 @@ const settingsFields = {
 
 export const SettingsSchema = z.object({
   language: settingsFields.language.default('system'),
+  theme: settingsFields.theme.default('system'),
   syncBundeslaender: settingsFields.syncBundeslaender.default(['wien']),
   // Both by default, also for a data folder from before the second source.
   syncSources: settingsFields.syncSources.default(['court_auction', 'insolvency_sale']),
@@ -425,6 +429,7 @@ export const SettingsPatchSchema = z
   .object(settingsFields)
   .pick({
     language: true,
+    theme: true,
     syncBundeslaender: true,
     syncSources: true,
     autoSync: true,

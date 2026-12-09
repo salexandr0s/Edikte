@@ -10,6 +10,7 @@ import {
   session,
   type OpenDialogOptions,
 } from 'electron'
+import type { Settings } from '@shared/domain'
 import { openDatabase, type AppDatabase } from './db/client'
 import { createDocumentStore } from './db/document-store'
 import { queryListings } from './db/listing-store'
@@ -150,6 +151,7 @@ function start(): void {
   const notificationStore = createNotificationStore(db)
   // Main's reaction to saved settings: a new scope reloads the list, and auto sync may now be due.
   const settings = createSettingsService(db, (before, after) => {
+    if (before.theme !== after.theme) applyTheme(after.theme)
     notificationStore.reconcileRules()
     emit('alerts:changed', {})
     sync.onSettingsChanged(before, after)
@@ -157,6 +159,8 @@ function start(): void {
       .check()
       .catch((error: unknown) => log.error('notifications', 'Settings check failed', error))
   })
+  // Before the first window, so it opens in the chosen appearance.
+  applyTheme(settings.read().theme)
   const sync = createSyncService({
     db,
     source: client,
@@ -311,6 +315,22 @@ function showMainWindow(stateFile: string): void {
   mainWindow.focus()
 }
 
+/**
+ * Light, dark or the operating system's choice for the page, the title bar,
+ * menus and file dialogs. The renderer follows through `prefers-color-scheme`.
+ */
+function applyTheme(theme: Settings['theme']): void {
+  nativeTheme.themeSource = theme
+  if (mainWindow !== null && !mainWindow.isDestroyed()) {
+    mainWindow.setBackgroundColor(windowBackground())
+  }
+}
+
+/** The page background, shown while the window loads or grows. */
+function windowBackground(): string {
+  return nativeTheme.shouldUseDarkColors ? '#0A0A0B' : '#FFFFFF'
+}
+
 /** Opens the main window where it was last used; `stateFile` holds that size and position. */
 function createMainWindow(stateFile: string): BrowserWindow {
   const restored = resolveBounds(
@@ -326,7 +346,7 @@ function createMainWindow(stateFile: string): BrowserWindow {
     show: false,
     title: 'Edikte',
     icon: devIcon,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0A0A0B' : '#FFFFFF',
+    backgroundColor: windowBackground(),
     webPreferences: {
       preload: preloadFile,
       contextIsolation: true,

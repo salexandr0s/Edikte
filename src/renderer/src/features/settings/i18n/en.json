@@ -5,6 +5,13 @@
     "saved": "Saved",
     "saveFailed": "The setting could not be saved.",
     "languageHelp": "System language follows your computer: German if it is set to German, English otherwise.",
+    "appearance": {
+      "title": "Appearance",
+      "system": "Same as system",
+      "light": "Light",
+      "dark": "Dark",
+      "help": "With Same as system, the app follows the light or dark setting of your computer."
+    },
     "data": {
       "title": "Data and sync",
       "bundeslaender": "Bundesländer to sync",

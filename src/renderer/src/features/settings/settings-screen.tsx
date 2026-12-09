@@ -5,9 +5,11 @@ import {
   InfoIcon,
   RefreshIcon,
   SparklesIcon,
+  SunIcon,
 } from '../../components/ui/icons'
 import { Page, PageHeader } from '../../components/ui/page'
 import { AboutCard } from './about-card'
+import { AppearanceCard } from './appearance-card'
 import { ConsentCard } from './consent-card'
 import { DataSyncCard } from './data-sync-card'
 import { LanguageCard } from './language-card'
@@ -16,6 +18,12 @@ import { ProvidersCard } from './providers/providers-card'
 const SECTIONS = [
   { id: 'sync', label: 'settings.data.title', icon: RefreshIcon, content: DataSyncCard },
   { id: 'language', label: 'language.label', icon: GlobeIcon, content: LanguageCard },
+  {
+    id: 'appearance',
+    label: 'settings.appearance.title',
+    icon: SunIcon,
+    content: AppearanceCard,
+  },
   { id: 'providers', label: 'providers.title', icon: SparklesIcon, content: ProvidersCard },
   { id: 'consent', label: 'settings.consent.title', icon: CheckCircleIcon, content: ConsentCard },
   { id: 'about', label: 'settings.about.title', icon: InfoIcon, content: AboutCard },

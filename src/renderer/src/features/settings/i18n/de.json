@@ -5,6 +5,13 @@
     "saved": "Gespeichert",
     "saveFailed": "Die Einstellung konnte nicht gespeichert werden.",
     "languageHelp": "Die Systemsprache richtet sich nach Ihrem Computer: Deutsch, wenn er auf Deutsch eingestellt ist, sonst Englisch.",
+    "appearance": {
+      "title": "Darstellung",
+      "system": "Wie das System",
+      "light": "Hell",
+      "dark": "Dunkel",
+      "help": "Mit „Wie das System“ folgt die App der hellen oder dunklen Darstellung Ihres Computers."
+    },
     "data": {
       "title": "Daten und Synchronisierung",
       "bundeslaender": "Bundesländer für die Synchronisierung",
