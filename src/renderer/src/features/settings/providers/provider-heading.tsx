@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { PROVIDER_KINDS, type ProviderState, type ProviderStatus } from '@shared/providers'
 import { Badge, type BadgeVariant } from '../../../components/ui/badge'
 import { CheckIcon } from '../../../components/ui/icons'
+import { ProviderLogo } from './provider-logo'
 
 const STATE_VARIANTS: Record<ProviderState, BadgeVariant> = {
   ready: 'success',
@@ -28,22 +29,25 @@ export function ProviderStateBadge({ status }: { status: ProviderStatus }) {
   )
 }
 
-/** Name, state, "In use" and one line on how the provider works. */
+/** Logo, name, state, "In use" and one line on how the provider works. */
 export function ProviderHeading({ status }: { status: ProviderStatus }) {
   const { t } = useTranslation()
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-base font-semibold">{t(`providerName.${status.id}`)}</h3>
-        <ProviderStateBadge status={status} />
-        {status.selected && (
-          <Badge variant="primary">
-            <CheckIcon className="size-3" />
-            {t('providers.inUse')}
-          </Badge>
-        )}
+    <div className="flex min-w-0 flex-1 items-start gap-3">
+      <ProviderLogo provider={status.id} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-base font-semibold">{t(`providerName.${status.id}`)}</h3>
+          <ProviderStateBadge status={status} />
+          {status.selected && (
+            <Badge variant="primary">
+              <CheckIcon className="size-3" />
+              {t('providers.inUse')}
+            </Badge>
+          )}
+        </div>
+        <p className="text-sm text-fg-muted">{t(`providers.description.${status.id}`)}</p>
       </div>
-      <p className="text-sm text-fg-muted">{t(`providers.description.${status.id}`)}</p>
     </div>
   )
 }

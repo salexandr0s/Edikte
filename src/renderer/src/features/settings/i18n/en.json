@@ -42,6 +42,7 @@
       "notAffiliated": "Edikte is not affiliated with the Austrian Federal Ministry of Justice (Bundesministerium für Justiz).",
       "source": "The data comes from the public Ediktsdatei at edikte.justiz.gv.at and justizonline.gv.at.",
       "personalUse": "The app is meant for personal use.",
+      "trademarks": "ChatGPT, Codex, OpenAI and their logos are trademarks of OpenAI. Claude, Anthropic and their logos are trademarks of Anthropic. Edikte is not affiliated with either company.",
       "openSite": "Open edikte.justiz.gv.at",
       "openJustizOnline": "Open JustizOnline"
     }

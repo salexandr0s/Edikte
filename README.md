@@ -112,7 +112,7 @@ Für die Auswertung der Gutachten verbinden Sie Edikte in den Einstellungen mit 
 - Bei den Kommandozeilen startet Edikte Ihr eigenes Programm, das unter Ihrem Konto läuft. Die Anmeldedaten dieser Programme liest Edikte nicht. Findet Edikte ein Programm nicht, wählen Sie seine Datei in den Einstellungen aus.
 - Die ChatGPT-Anmeldung und API-Schlüssel speichert Edikte verschlüsselt im Datenordner, auf dem Mac mit einem Schlüssel aus dem Schlüsselbund, unter Windows mit der Datenverschlüsselung von Windows (DPAPI). Umgebungsvariablen wie `OPENAI_API_KEY` oder `ANTHROPIC_API_KEY` liest Edikte nicht.
 - Mit einem API-Schlüssel rechnet der Anbieter die Analysen nach Verbrauch über Ihr Konto ab.
-- Edikte ist nicht Claude Code und kein Produkt von Anthropic oder OpenAI.
+- Edikte ist nicht Claude Code und kein Produkt von Anthropic oder OpenAI. Deren Namen und Logos sind Marken dieser Unternehmen; die App zeigt sie nur, um den Anbieter zu kennzeichnen.
 
 ### Datenordner
 
@@ -275,7 +275,7 @@ To analyse appraisal reports, connect Edikte to one of these providers in Settin
 - With a command-line tool, Edikte starts your own program, which runs under your account. Edikte does not read the sign-in data of these programs. If Edikte cannot find a program, choose its file in Settings.
 - Edikte stores the ChatGPT sign-in and API keys encrypted in the data folder, on a Mac with a key from the keychain, on Windows with Windows data protection (DPAPI). Edikte does not read environment variables such as `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`.
 - With an API key, the provider bills the analyses to your account by usage.
-- Edikte is not Claude Code and is not a product of Anthropic or OpenAI.
+- Edikte is not Claude Code and is not a product of Anthropic or OpenAI. Their names and logos are trademarks of those companies; the app shows them only to identify the provider.
 
 ### Data folder
 

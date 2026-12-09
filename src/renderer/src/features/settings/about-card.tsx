@@ -36,6 +36,7 @@ export function AboutCard() {
         <p>{t('settings.about.notAffiliated')}</p>
         <p>{t('settings.about.source')}</p>
         <p>{t('settings.about.personalUse')}</p>
+        <p className="text-fg-muted">{t('settings.about.trademarks')}</p>
         <div className="flex flex-wrap gap-2">
           {SITES.map(({ url, label }) => (
             <Button
