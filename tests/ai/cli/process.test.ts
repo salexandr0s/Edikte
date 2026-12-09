@@ -166,6 +166,31 @@ describe.skipIf(process.platform === 'win32')('runCli', { timeout: 20_000 }, () 
     expect(isRunning(cliPid)).toBe(false)
   })
 
+  it('on Windows, kills the CLI before the run ends when taskkill hangs', async () => {
+    let cli: ChildProcess | undefined
+    const killers: ChildProcess[] = []
+    const spawn: SpawnFunction = (command, args, spawnOptions) => {
+      if (command.endsWith('taskkill.exe')) {
+        const killer = defaultSpawn(NODE, ['-e', HANG], { stdio: 'ignore' })
+        killers.push(killer)
+        return killer
+      }
+      cli = defaultSpawn(command, args, spawnOptions)
+      return cli
+    }
+    const env = { SystemRoot: 'C:\\Windows', PATH: '/usr/bin:/bin' }
+    try {
+      const run = runCli(options(HANG, { platform: 'win32', spawn, timeoutMs: 300, env }))
+      expect((await rejection(run)).code).toBe('timeout')
+      // The kill is out when the run ends; the exit itself can be a moment behind.
+      expect(cli?.killed).toBe(true)
+      await vi.waitFor(() => expect(isRunning(cli?.pid)).toBe(false), { timeout: 5000 })
+    } finally {
+      // The stand-ins never exit on their own, and a failed run leaves the CLI behind.
+      for (const child of [cli, ...killers]) child?.kill('SIGKILL')
+    }
+  })
+
   it('gives each run a private temp folder and deletes it afterwards, also after an error', async () => {
     let used = ''
     await withTempDir(dir, async (temp) => {
