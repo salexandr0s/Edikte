@@ -115,7 +115,7 @@ function DocumentRow({ doc, progress, onDownloaded }: DocumentRowProps) {
     <li className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
       {/* One row per file. In a narrow card the buttons move below the name. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex min-w-0 grow basis-56 items-start gap-3">
+        <div className="flex min-w-0 grow basis-48 items-start gap-3">
           <div
             aria-hidden="true"
             className="flex size-9 shrink-0 items-center justify-center rounded-md bg-fill-muted text-fg-muted"

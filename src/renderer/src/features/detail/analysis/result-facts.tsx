@@ -2,9 +2,10 @@ import { useTranslation } from 'react-i18next'
 import type { AnalysisResult } from '@shared/analysis-schema'
 import { Badge } from '../../../components/ui/badge'
 import { AlertIcon } from '../../../components/ui/icons'
+import { cx } from '../../../lib/cx'
 import { useFormat } from '../../../lib/format'
 import { Fact, FactList } from '../fact-list'
-import { ResultSection, SourceLine, type ResultSource } from './result-section'
+import { HALVES, ResultSection, SourceLine, type ResultSource } from './result-section'
 
 interface FactsProps {
   result: AnalysisResult
@@ -52,8 +53,9 @@ export function AreasSection({ result, source }: FactsProps) {
       ) : (
         <ul className="flex flex-col divide-y divide-border">
           {result.areas.map((area, index) => (
-            <li key={index} className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            // The value on the left, where the Gutachten states it on the right.
+            <li key={index} className={cx(HALVES, 'items-start py-3 first:pt-0 last:pb-0')}>
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="text-sm font-semibold tabular-nums">{format.sqm(area.sqm)}</span>
                 <span lang="de" className="text-sm">
                   {area.label}
@@ -86,8 +88,9 @@ export function PropertySection({ result }: { result: AnalysisResult }) {
   const { property } = result
   return (
     <ResultSection title={t('analysis.property.title')}>
-      <FactList columns={3}>
-        <Fact label={t('analysis.inspection.title')} className="col-span-2">
+      {/* Condition and heating are German words that need the width of two columns at 960 px. */}
+      <FactList columns={2} wideColumns={3}>
+        <Fact label={t('analysis.inspection.title')} className="col-span-full">
           <Inspection inspected={result.interior_inspected} />
         </Fact>
         <Fact label={t('analysis.property.rooms')}>

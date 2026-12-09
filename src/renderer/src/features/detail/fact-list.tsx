@@ -10,6 +10,7 @@ const COLUMNS = {
 } as const
 
 const WIDE_COLUMNS = {
+  3: 'xl:grid-cols-3',
   4: 'xl:grid-cols-4',
   5: 'xl:grid-cols-5',
   6: 'xl:grid-cols-6',
@@ -47,10 +48,14 @@ interface FactProps {
   children: ReactNode
 }
 
+/**
+ * One label with its value. In a FactList the pair shares its two rows with
+ * the pairs beside it, so the values line up when one label wraps.
+ */
 export function Fact({ label, lang, className, children }: FactProps) {
   return (
-    <div className={cx('flex min-w-0 flex-col gap-1', className)}>
-      <dt className="text-xs font-medium text-fg-muted">{label}</dt>
+    <div className={cx('row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-y-1', className)}>
+      <dt className="self-end text-xs font-medium text-fg-muted">{label}</dt>
       <dd lang={lang} className="text-sm wrap-break-word text-fg">
         {children}
       </dd>

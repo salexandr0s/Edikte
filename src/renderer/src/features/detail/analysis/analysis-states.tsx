@@ -23,15 +23,16 @@ interface StartProps {
 export function NoAnalysis({ canAnalyze, requesting, onAnalyze }: StartProps) {
   const { t } = useTranslation()
   return (
-    <div className="flex flex-col items-start gap-4 rounded-md bg-bg-muted p-5">
-      <div className="flex items-start gap-3">
+    // What the analysis does on the left, the button that starts it on the right.
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 rounded-md bg-bg-muted p-5">
+      <div className="flex min-w-0 grow basis-80 items-start gap-3">
         <span
           aria-hidden="true"
           className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent-text"
         >
           <SparklesIcon />
         </span>
-        <p className="pt-2 text-sm text-fg-muted">
+        <p className="max-w-3xl pt-2 text-sm text-fg-muted">
           {canAnalyze ? t('analysis.intro') : t('analysis.noGutachten')}
         </p>
       </div>

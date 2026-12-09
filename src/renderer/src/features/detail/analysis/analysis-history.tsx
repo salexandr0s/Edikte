@@ -82,11 +82,15 @@ export function AnalysisHistory({ history, latestId, viewedRunId, onView }: Anal
       <h3 id={headingId} className="text-base font-semibold">
         {t('analysis.history.title')}
       </h3>
-      <ul className="flex flex-col divide-y divide-border">
+      {/* Two runs per row, with a rule above every row but the first. */}
+      <ul className="grid grid-cols-2 gap-x-10">
         {earlier.map((run) => {
           const date = format.timestamp(runDate(run))
           return (
-            <li key={run.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+            <li
+              key={run.id}
+              className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border py-2 text-sm nth-[-n+2]:border-t-0"
+            >
               <span className="tabular-nums">{date}</span>
               <span className="text-fg-muted">
                 {t(`providerName.${run.provider}`)} · {run.model}

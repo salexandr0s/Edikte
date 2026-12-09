@@ -35,7 +35,8 @@ export function RiskList({ result, source, german }: ListProps) {
       {risks.length === 0 ? (
         <p className="text-sm text-fg-muted">{t('analysis.noRisks')}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        // As many cards per row as fit at a readable width.
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] gap-3">
           {risks.map(({ risk, index }) => (
             <li
               key={index}

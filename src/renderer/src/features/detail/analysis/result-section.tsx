@@ -11,14 +11,27 @@ export interface ResultSource {
   record: AnalysisRecord
 }
 
+/**
+ * Two result sections side by side. Rows inside a section use the same halves,
+ * so the right-hand parts line up down the card.
+ */
+export const HALVES = 'grid grid-cols-2 gap-x-10'
+
+/**
+ * A titled part of the result. Beside other sections, the title and the body
+ * share their two rows, so the bodies start level when one title wraps.
+ */
 export function ResultSection({ title, children }: { title: ReactNode; children: ReactNode }) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
+    <section
+      aria-labelledby={id}
+      className="row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-y-3"
+    >
       <h3 id={id} className="text-base font-semibold">
         {title}
       </h3>
-      {children}
+      <div className="flex min-w-0 flex-col gap-3">{children}</div>
     </section>
   )
 }
@@ -36,7 +49,7 @@ export function SourceLine({ source, path, page, quote }: SourceLineProps) {
   const checked = checkedSource(source.record, path, page)
   if (checked.page === null && quote === null && checked.status === null) return null
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       {(checked.page !== null || checked.status !== null) && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <PageLink documentId={source.record.documentId} page={checked.page} />

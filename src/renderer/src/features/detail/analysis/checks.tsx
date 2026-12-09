@@ -80,15 +80,22 @@ export function RunDetails({ record }: { record: AnalysisRecord }) {
   const { t } = useTranslation()
   const format = useFormat()
   const { inputTokens, outputTokens, costUsd, finishedAt } = record
+  const tokens = inputTokens !== null && outputTokens !== null
+  // Three to five facts. They fill one row where the window has room for it.
+  const count = 3 + (tokens ? 1 : 0) + (costUsd === null ? 0 : 1)
   return (
     <ResultSection title={t('analysis.run.title')}>
-      <FactList columns={3} className="rounded-md bg-bg-muted p-4">
+      <FactList
+        columns={count === 3 ? 3 : 4}
+        wideColumns={count === 5 ? 5 : undefined}
+        className="rounded-md bg-bg-muted p-4"
+      >
         <Fact label={t('analysis.run.provider')}>{t(`providerName.${record.provider}`)}</Fact>
         <Fact label={t('analysis.run.model')}>{record.model}</Fact>
         <Fact label={t('analysis.run.finished')}>
           {finishedAt === null ? t('common.notStated') : format.timestamp(finishedAt)}
         </Fact>
-        {inputTokens !== null && outputTokens !== null && (
+        {tokens && (
           <Fact label={t('analysis.run.tokens')}>
             {t('analysis.run.tokenCounts', {
               input: format.number(inputTokens),

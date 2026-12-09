@@ -77,7 +77,7 @@ export function AnalysisCard({ detail, reload, reloadError }: AnalysisCardProps)
         ) : undefined
       }
     >
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6">
         {detail.analysisStale && view.kind !== 'done' && viewedRun === null && (
           <StaleAnalysisNotice previous />
         )}

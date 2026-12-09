@@ -10,7 +10,7 @@ import {
   TenancySection,
   ValuationSection,
 } from './result-facts'
-import { ResultSection, type ResultSource } from './result-section'
+import { HALVES, ResultSection, type ResultSource } from './result-section'
 import { FindingList, RiskList } from './risks-and-findings'
 
 const CONFIDENCE_VARIANTS: Readonly<Record<RiskLevel, BadgeVariant>> = {
@@ -19,10 +19,17 @@ const CONFIDENCE_VARIANTS: Readonly<Record<RiskLevel, BadgeVariant>> = {
   low: 'danger',
 }
 
+// The result is a stack of bands with a rule between them. A band is one
+// section or a row of sections.
+const BANDS = 'flex flex-col gap-6 [&>*+*]:border-t [&>*+*]:border-border [&>*+*]:pt-6'
+const LEAD = 'grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-10'
+const THIRDS = 'grid grid-cols-3 gap-x-10'
+
 /**
- * A finished run: summary, risks and checks first, then the facts. AI output
- * is untrusted, so every value renders as plain text. Page links open the
- * Langgutachten the run read.
+ * A finished run, most urgent first: the summary beside the checks against
+ * the edict, the risks, what stays on the property or is owed, then the facts
+ * and the areas. AI output is untrusted, so every value renders as plain text.
+ * Page links open the Langgutachten the run read.
  */
 export function AnalysisResult({
   record,
@@ -37,40 +44,60 @@ export function AnalysisResult({
   const german = i18n.language === 'de'
   const source: ResultSource = { record }
 
+  const summary = (
+    <ResultSection title={t('analysis.summary')}>
+      <p className="max-w-3xl text-base leading-relaxed">
+        {german ? result.summary_de : result.summary_en}
+      </p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Badge variant={CONFIDENCE_VARIANTS[result.confidence]}>
+          {t('analysis.confidence', { level: t(`riskLevel.${result.confidence}`) })}
+        </Badge>
+        <span className="text-xs text-fg-muted">{t('analysis.confidenceHint')}</span>
+      </div>
+      <ReadingGaps result={result} record={record} />
+    </ResultSection>
+  )
+
   return (
-    <div className="flex flex-col gap-6 [&>section+section]:border-t [&>section+section]:border-border [&>section+section]:pt-6">
+    <div className="flex flex-col gap-6">
       {record.stale && <StaleAnalysisNotice />}
-      <ResultSection title={t('analysis.summary')}>
-        <p className="text-base leading-relaxed">
-          {german ? result.summary_de : result.summary_en}
-        </p>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Badge variant={CONFIDENCE_VARIANTS[result.confidence]}>
-            {t('analysis.confidence', { level: t(`riskLevel.${result.confidence}`) })}
-          </Badge>
-          <span className="text-xs text-fg-muted">{t('analysis.confidenceHint')}</span>
+      <div className={BANDS}>
+        {record.crossChecks.length === 0 ? (
+          summary
+        ) : (
+          <div className={LEAD}>
+            {summary}
+            <CrossChecks checks={record.crossChecks} />
+          </div>
+        )}
+        <RiskList result={result} source={source} german={german} />
+        <div className={THIRDS}>
+          <FindingList
+            kind="encumbrances"
+            result={result}
+            source={source}
+            german={german}
+            title={
+              edictSource === 'insolvency_sale'
+                ? t('analysis.findings.noticeEncumbrances')
+                : undefined
+            }
+          />
+          <FindingList kind="arrears" result={result} source={source} german={german} />
+          <FindingList kind="defects" result={result} source={source} german={german} />
         </div>
-        <ReadingGaps result={result} record={record} />
-      </ResultSection>
-      <RiskList result={result} source={source} german={german} />
-      <CrossChecks checks={record.crossChecks} />
-      <ValuationSection result={result} source={source} />
-      <AreasSection result={result} source={source} />
-      <PropertySection result={result} />
-      <OwnershipSection result={result} />
-      <TenancySection result={result} source={source} />
-      <FindingList
-        kind="encumbrances"
-        result={result}
-        source={source}
-        german={german}
-        title={
-          edictSource === 'insolvency_sale' ? t('analysis.findings.noticeEncumbrances') : undefined
-        }
-      />
-      <FindingList kind="arrears" result={result} source={source} german={german} />
-      <FindingList kind="defects" result={result} source={source} german={german} />
-      <RunDetails record={record} />
+        <div className={HALVES}>
+          <ValuationSection result={result} source={source} />
+          <TenancySection result={result} source={source} />
+        </div>
+        <div className={HALVES}>
+          <PropertySection result={result} />
+          <OwnershipSection result={result} />
+        </div>
+        <AreasSection result={result} source={source} />
+        <RunDetails record={record} />
+      </div>
     </div>
   )
 }
