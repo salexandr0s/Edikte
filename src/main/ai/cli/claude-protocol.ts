@@ -47,7 +47,8 @@ export const CLAUDE_REQUIRED_FLAGS: readonly string[] = [
 /**
  * Switches off everything the user configured: settings files, hooks, plugins,
  * skills, slash commands, MCP servers, built-in tools and the Chrome bridge.
- * As ternmail validated them on Claude Code 2.1.226.
+ * As ternmail validated them on Claude Code 2.1.226. Plugins built into the CLI
+ * stay on; see `isBuiltInPlugin`.
  */
 export const CLAUDE_ISOLATION_ARGS: readonly string[] = [
   '--safe-mode',
@@ -269,6 +270,23 @@ const InitSchema = z.object({
   model: z.string().max(200).optional().catch(undefined),
 })
 
+const BuiltInPluginSchema = z.object({
+  name: z.string().min(1),
+  path: z.literal('builtin'),
+  source: z.string(),
+})
+
+/**
+ * A plugin compiled into the CLI, listed as `{ name, path: "builtin", source: "<name>@builtin" }`.
+ * Claude Code 2.1.336 lists four, and its help says --safe-mode keeps built-in
+ * plugins on. --bare is no way out: it signs in only with an API key. Whatever
+ * tools or skills they add still fail the checks in `readInit`.
+ */
+function isBuiltInPlugin(plugin: unknown): boolean {
+  const parsed = BuiltInPluginSchema.safeParse(plugin)
+  return parsed.success && parsed.data.source === `${parsed.data.name}@builtin`
+}
+
 const BlockSchema = z.object({ type: z.string(), name: z.string().optional().catch(undefined) })
 
 const AssistantSchema = z.object({
@@ -409,8 +427,13 @@ export class ClaudeStreamParser {
     const tools = init.data.tools.filter((tool) => tool !== 'StructuredOutput')
     if (tools.length > 0)
       throw invalid(`The CLI offered tools: ${safeDetail(tools.join(', '), 120)}`)
-    for (const key of ['mcp_servers', 'plugins', 'skills'] as const) {
-      if (init.data[key].length > 0) throw invalid(`The CLI loaded ${key.replace('_', ' ')}`)
+    const loaded: ReadonlyArray<readonly [string, readonly unknown[]]> = [
+      ['MCP servers', init.data.mcp_servers],
+      ['plugins', init.data.plugins.filter((plugin) => !isBuiltInPlugin(plugin))],
+      ['skills', init.data.skills],
+    ]
+    for (const [label, list] of loaded) {
+      if (list.length > 0) throw invalid(`The CLI loaded ${label}`)
     }
     this.initLine = line
     this.model = init.data.model ?? null

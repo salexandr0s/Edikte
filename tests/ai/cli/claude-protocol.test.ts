@@ -186,6 +186,16 @@ describe('ClaudeStreamParser', () => {
     { name: 'a tool other than StructuredOutput', fields: { tools: ['StructuredOutput', 'Bash'] } },
     { name: 'an MCP server', fields: { mcp_servers: [{ name: 'files', status: 'connected' }] } },
     { name: 'a plugin', fields: { plugins: [{ name: 'helper', path: '/plugins/helper' }] } },
+    {
+      name: 'a plugin from disk named like a built-in one',
+      fields: {
+        plugins: [{ name: 'helper', path: '/plugins/helper', source: 'helper@builtin' }],
+      },
+    },
+    {
+      name: 'a built-in path with another plugin as source',
+      fields: { plugins: [{ name: 'helper', path: 'builtin', source: 'helper@market' }] },
+    },
     { name: 'a skill', fields: { skills: ['pdf'] } },
     { name: 'no tool list', fields: { tools: undefined } },
   ])('stops at a system/init line with $name', ({ fields }) => {
@@ -193,6 +203,18 @@ describe('ClaudeStreamParser', () => {
     expect(thrown(() => parser.push(json({ ...INIT_FIELDS, ...fields }))).code).toBe(
       'provider_invalid_output',
     )
+  })
+
+  it('accepts the plugins built into claude 2.1.336', () => {
+    const plugins = ['agents-md', 'privacy', 'plugin-authoring', 'verbs'].map((suffix) => ({
+      name: `cc-plugin-${suffix}`,
+      path: 'builtin',
+      source: `cc-plugin-${suffix}@builtin`,
+    }))
+    const parser = new ClaudeStreamParser()
+    parser.push(json({ ...INIT_FIELDS, plugins }))
+    parser.push(result())
+    expect(parser.finish(0, '').structuredOutput).toEqual({ ok: true })
   })
 
   it('stops when the first line is not system/init', () => {
