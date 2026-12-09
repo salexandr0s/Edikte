@@ -1,5 +1,6 @@
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import type { ModelOption } from '@shared/providers'
 import { ProviderError, type AiProvider } from '../provider'
 import type { ResolvedCli } from './binary'
 import { describeExit, safeDetail } from './cli-output'
@@ -7,6 +8,8 @@ import { createCliProvider, type CliAccount } from './cli-provider'
 import { CliRuntime, versionKey, type CliProviderOptions } from './cli-runtime'
 import {
   CODEX_MODELS,
+  CODEX_MODELS_ARGS,
+  CODEX_MODELS_MAX_BYTES,
   CODEX_REQUIRED_FLAGS,
   CODEX_SHELL_FEATURES,
   CodexEventParser,
@@ -19,6 +22,7 @@ import {
   parseCodexAnswer,
   parseCodexFeatures,
   parseCodexLoginStatus,
+  parseCodexModels,
 } from './codex-protocol'
 
 /**
@@ -30,6 +34,8 @@ export function createCodexCliProvider(options: CliProviderOptions): AiProvider 
   const runtime = new CliRuntime('codex-cli', options)
   /** The `--disable` names per installed version, or why the version cannot be used. */
   const disabledFeatures = new Map<string, string[] | string>()
+  /** The model list per installed version. */
+  const catalogs = new Map<string, ModelOption[]>()
 
   const readAccount = async (cli: ResolvedCli, signal?: AbortSignal): Promise<CliAccount> => {
     const run = await runtime.invoke(cli, ['login', 'status'], {
@@ -82,6 +88,29 @@ export function createCodexCliProvider(options: CliProviderOptions): AiProvider 
     return names
   }
 
+  /**
+   * The models in the catalog that ships with this version. Null for a version
+   * without the command or with a catalog the app cannot read; only a list
+   * that was read is kept, since a failed run may not fail again.
+   */
+  const listModels = async (
+    cli: ResolvedCli,
+    version: string,
+    signal?: AbortSignal,
+  ): Promise<ModelOption[] | null> => {
+    const key = versionKey(cli, version)
+    const cached = catalogs.get(key)
+    if (cached) return cached.map((model) => ({ ...model }))
+    const run = await runtime.invoke(cli, CODEX_MODELS_ARGS, {
+      timeoutMs: runtime.limits.probeTimeoutMs,
+      signal,
+      maxOutputBytes: CODEX_MODELS_MAX_BYTES,
+    })
+    const listed = run.exitCode === 0 ? parseCodexModels(run.stdout) : null
+    if (listed) catalogs.set(key, listed)
+    return listed
+  }
+
   return createCliProvider<CliAccount>(runtime, {
     helpChecks: [{ args: ['exec', '--help'], flags: CODEX_REQUIRED_FLAGS }],
     checkVersion: async (cli, version, signal) => {
@@ -90,6 +119,7 @@ export function createCodexCliProvider(options: CliProviderOptions): AiProvider 
     },
     loginArgs: ['login'],
     models: CODEX_MODELS,
+    listModels,
     readAccount,
     validate: (request) => {
       if (!isCodexModel(request.model)) {

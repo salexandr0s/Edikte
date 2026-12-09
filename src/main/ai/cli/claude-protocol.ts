@@ -14,6 +14,7 @@ import type { CliAccount } from './cli-provider'
 /** Aliases the CLI resolves itself; `default` leaves the choice to the account. */
 export const CLAUDE_MODELS: readonly ModelOption[] = [
   { id: 'default', label: 'Default', supportsImages: true, isDefault: true },
+  { id: 'fable', label: 'Fable', supportsImages: true, isDefault: false },
   { id: 'opus', label: 'Opus', supportsImages: true, isDefault: false },
   { id: 'sonnet', label: 'Sonnet', supportsImages: true, isDefault: false },
   { id: 'haiku', label: 'Haiku', supportsImages: true, isDefault: false },

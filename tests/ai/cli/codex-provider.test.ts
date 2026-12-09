@@ -200,6 +200,37 @@ describe.skipIf(process.platform === 'win32')('Codex CLI provider', { timeout: 2
     expect(error.code).toBe('provider_account_changed')
   })
 
+  it('lists the models of the installed version and reads the catalog once', async () => {
+    const models = JSON.stringify({
+      models: [
+        { slug: 'gpt-large', display_name: 'GPT Large', visibility: 'list' },
+        { slug: 'gpt-internal', display_name: 'Internal', visibility: 'hide' },
+      ],
+    })
+    const cli = await setup({ models })
+    const provider = createCodexCliProvider(cli.options())
+    const expected = [
+      { id: 'default', label: 'Default', supportsImages: true, isDefault: true },
+      { id: 'gpt-large', label: 'GPT Large', supportsImages: true, isDefault: false },
+    ]
+    await expect(provider.models()).resolves.toEqual(expected)
+    await expect(provider.models()).resolves.toEqual(expected)
+    const calls = await cli.calls()
+    expect(calls.filter((call) => call.kind === 'models')).toHaveLength(1)
+    expect(calls.find((call) => call.kind === 'models')?.args).toEqual([
+      'debug',
+      'models',
+      '--bundled',
+    ])
+  })
+
+  it('offers only the account default when the version cannot list its models', async () => {
+    const cli = await setup()
+    await expect(createCodexCliProvider(cli.options()).models()).resolves.toEqual([
+      { id: 'default', label: 'Default', supportsImages: true, isDefault: true },
+    ])
+  })
+
   it('signs in with codex login', async () => {
     const cli = await setup({ auth: [SIGNED_OUT, SIGNED_IN] })
     const provider = createCodexCliProvider(cli.options())

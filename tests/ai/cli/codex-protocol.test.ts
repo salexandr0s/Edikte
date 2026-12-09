@@ -12,6 +12,7 @@ import {
   parseCodexAnswer,
   parseCodexFeatures,
   parseCodexLoginStatus,
+  parseCodexModels,
 } from '../../../src/main/ai/cli/codex-protocol'
 import type { AnalysisProgressHandler } from '../../../src/main/ai/provider'
 import { fixtureLines, readFixture, thrown } from './fake-cli-harness'
@@ -238,5 +239,38 @@ describe('isCodexModel', () => {
     expect(valid.filter((id) => !isCodexModel(id))).toEqual([])
     const invalid = ['-c', '--config=x', '', 'gpt 5', 'x'.repeat(101)]
     expect(invalid.filter((id) => isCodexModel(id))).toEqual([])
+  })
+})
+
+describe('parseCodexModels', () => {
+  it('lists the visible models after the account default, in catalog order', () => {
+    const catalog = {
+      models: [
+        {
+          slug: 'gpt-large',
+          display_name: 'GPT Large',
+          visibility: 'list',
+          input_modalities: ['text', 'image'],
+        },
+        { slug: 'gpt-internal', display_name: 'Internal', visibility: 'hide' },
+        { slug: 'gpt-text', display_name: '  ', visibility: 'list', input_modalities: ['text'] },
+        { slug: '--config=x', display_name: 'Flag', visibility: 'list' },
+        { slug: 'gpt-large', display_name: 'Twice', visibility: 'list' },
+        { slug: 'default', display_name: 'Shadow', visibility: 'list' },
+        { slug: 'gpt-old', visibility: 'list', extra: { nested: true } },
+      ],
+    }
+    expect(parseCodexModels(JSON.stringify(catalog))).toEqual([
+      { id: 'default', label: 'Default', supportsImages: true, isDefault: true },
+      { id: 'gpt-large', label: 'GPT Large', supportsImages: true, isDefault: false },
+      { id: 'gpt-text', label: 'gpt-text', supportsImages: false, isDefault: false },
+      { id: 'gpt-old', label: 'gpt-old', supportsImages: true, isDefault: false },
+    ])
+  })
+
+  it('answers null for output that is not a catalog', () => {
+    expect(parseCodexModels("error: unrecognized subcommand 'models'")).toBeNull()
+    expect(parseCodexModels('[]')).toBeNull()
+    expect(parseCodexModels('{"models":[{"name":"gpt-large"}]}')).toBeNull()
   })
 })

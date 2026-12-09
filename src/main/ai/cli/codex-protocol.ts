@@ -6,12 +6,68 @@ import { ProviderError, type AnalysisContentPart, type AnalysisProgressHandler }
 import { describeExit, lastLine, safeDetail } from './cli-output'
 import type { CliAccount } from './cli-provider'
 
-/** The account default; Settings also accepts a typed model ID. */
+/**
+ * The account default. The list a version names itself comes after it (see
+ * parseCodexModels), and Settings also accepts a typed model ID.
+ */
 export const CODEX_MODELS: readonly ModelOption[] = [
   { id: 'default', label: 'Default', supportsImages: true, isDefault: true },
 ]
 
 const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$/
+
+/**
+ * Prints the catalog that ships with the binary as JSON. `--bundled` keeps the
+ * CLI from fetching a newer one, so opening Settings sends no request.
+ */
+export const CODEX_MODELS_ARGS: readonly string[] = ['debug', 'models', '--bundled']
+/** The catalog carries each model's instructions; 0.171.0 prints about 1 MB. */
+export const CODEX_MODELS_MAX_BYTES = 4 * 1024 * 1024
+const MAX_LISTED_MODELS = 40
+const MAX_MODEL_LABEL = 60
+
+const CodexCatalogSchema = z.object({
+  models: z.array(
+    z.object({
+      slug: z.string(),
+      display_name: z.string().nullish(),
+      visibility: z.string().nullish(),
+      input_modalities: z.array(z.string()).nullish(),
+    }),
+  ),
+})
+
+/**
+ * The account default followed by the models the catalog lists, in its order.
+ * Null when the output is not a catalog. Hidden entries and IDs that the exec
+ * run would refuse are left out.
+ */
+export function parseCodexModels(stdout: string): ModelOption[] | null {
+  let json: unknown
+  try {
+    json = JSON.parse(stdout)
+  } catch {
+    return null
+  }
+  const catalog = CodexCatalogSchema.safeParse(json)
+  if (!catalog.success) return null
+  const options = CODEX_MODELS.map((model) => ({ ...model }))
+  const seen = new Set(options.map((option) => option.id))
+  for (const model of catalog.data.models) {
+    if (options.length - CODEX_MODELS.length >= MAX_LISTED_MODELS) break
+    if (model.visibility !== 'list' || seen.has(model.slug) || !MODEL_ID.test(model.slug)) continue
+    seen.add(model.slug)
+    const name = model.display_name?.trim().slice(0, MAX_MODEL_LABEL) ?? ''
+    options.push({
+      id: model.slug,
+      label: name === '' ? model.slug : name,
+      // A catalog without the field is older than the first text-only entry.
+      supportsImages: model.input_modalities?.includes('image') ?? true,
+      isDefault: false,
+    })
+  }
+  return options
+}
 
 /** A typed model ID must start with a letter or digit, so it can never read as a flag. */
 export function isCodexModel(id: string): boolean {

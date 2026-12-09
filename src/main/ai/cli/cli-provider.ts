@@ -51,7 +51,14 @@ export interface CliProviderDefinition<A extends CliAccount> {
   checkVersion?: (cli: ResolvedCli, version: string, signal?: AbortSignal) => Promise<string | null>
   /** The CLI's own sign-in: it opens the browser itself and exits when the sign-in is done. */
   loginArgs: readonly string[]
+  /** The models every version takes. */
   models: readonly ModelOption[]
+  /** The list this version names itself, `models` included; null when it cannot say. */
+  listModels?: (
+    cli: ResolvedCli,
+    version: string,
+    signal?: AbortSignal,
+  ) => Promise<ModelOption[] | null>
   readAccount: (cli: ResolvedCli, signal?: AbortSignal) => Promise<A>
   /** Throws invalid_request for a request the CLI cannot take, before any process starts. */
   validate: (request: AnalysisRequest, cli: ResolvedCli) => void
@@ -207,10 +214,25 @@ export function createCliProvider<A extends CliAccount>(
     })
   }
 
+  /** The CLI's own list where it has one; a CLI that cannot say keeps the fixed list. */
+  const models = async (signal?: AbortSignal): Promise<ModelOption[]> => {
+    const fixed = definition.models.map((model) => ({ ...model }))
+    if (!definition.listModels) return fixed
+    try {
+      const { cli } = await runtime.resolve(signal)
+      if (!cli) return fixed
+      const version = await runtime.readVersion(cli, signal)
+      return (await definition.listModels(cli, version, signal)) ?? fixed
+    } catch (error) {
+      if (isCancellation(error)) throw error
+      return fixed
+    }
+  }
+
   return {
     id: provider,
     detect,
-    models: () => Promise.resolve(definition.models.map((model) => ({ ...model }))),
+    models,
     analyze: (request, signal, onProgress) =>
       runtime.runJob(signal, (jobSignal) => analyze(request, jobSignal, onProgress)),
     connect: (signal) => runtime.runJob(signal, (jobSignal) => connect(jobSignal)),

@@ -209,12 +209,17 @@ function fakeModels(provider: ProviderId): ModelOption[] {
     case 'claude-cli':
       return [
         option('default', 'Default', true),
+        option('fable', 'Fable'),
         option('opus', 'Opus'),
         option('sonnet', 'Sonnet'),
         option('haiku', 'Haiku'),
       ]
     case 'codex-cli':
-      return [option('default', 'Default', true)]
+      return [
+        option('default', 'Default', true),
+        option('mock-codex-large', 'Large model'),
+        option('mock-codex-small', 'Small model'),
+      ]
     case 'anthropic-api':
       return [
         option('claude-opus-5-5', 'Claude Opus 5.5', true),

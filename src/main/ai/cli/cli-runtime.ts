@@ -44,6 +44,8 @@ export interface InvokeSettings {
   signal?: AbortSignal
   input?: Buffer
   onLine?: (line: string) => void
+  /** For a probe that prints more than the usual limit, such as a model catalog. */
+  maxOutputBytes?: number
 }
 
 type DetectionFields = Partial<ProviderDetection> & Pick<ProviderDetection, 'state'>
@@ -171,7 +173,7 @@ export class CliRuntime {
         maxStdinBytes: this.limits.maxStdinBytes,
         maxStdoutBytes: settings.onLine
           ? this.limits.maxStdoutBytes
-          : this.limits.maxProbeOutputBytes,
+          : (settings.maxOutputBytes ?? this.limits.maxProbeOutputBytes),
         maxStderrBytes: this.limits.maxStderrBytes,
         maxLineBytes: this.limits.maxLineBytes,
         killGraceMs: this.limits.killGraceMs,

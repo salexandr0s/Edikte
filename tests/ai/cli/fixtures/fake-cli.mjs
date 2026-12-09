@@ -103,6 +103,11 @@ if (args.includes('--version')) {
 } else if (command[0] === 'features' && command[1] === 'list') {
   record('features')
   finish(withDisabled(scenario.features ?? ''), '', scenario.featuresExitCode ?? 0)
+} else if (command[0] === 'debug' && command[1] === 'models') {
+  record('models')
+  // A version without the command exits like one with an unknown subcommand.
+  if (scenario.models === undefined) finish('', "error: unrecognized subcommand 'models'\n", 2)
+  else finish(scenario.models, '', 0)
 } else if (isLogin) {
   record('login')
   finish('', scenario.loginStderr ?? '', scenario.loginExitCode ?? 0)

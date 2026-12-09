@@ -60,6 +60,8 @@ export interface FakeScenario {
   featuresExitCode?: number
   /** Names that --disable leaves on, as Codex 0.154.0 does with unified_exec. */
   stuckFeatures?: string[]
+  /** Printed for codex debug models. Left out, the command fails as on a version without it. */
+  models?: string
   /** Answers to auth status (claude) or login status (codex) in order; the last one repeats. */
   auth: FakeAnswer[]
   loginExitCode?: number
@@ -68,7 +70,7 @@ export interface FakeScenario {
 }
 
 const CallSchema = z.object({
-  kind: z.enum(['version', 'help', 'auth', 'features', 'login', 'print', 'exec']),
+  kind: z.enum(['version', 'help', 'auth', 'features', 'models', 'login', 'print', 'exec']),
   args: z.array(z.string()),
   stdin: z.string().optional(),
   schema: z.string().nullable().optional(),
