@@ -5,14 +5,12 @@ productName: Edikte
 directories:
   output: dist
 
-files:
-  - out/**
-  - package.json
-  # better-sqlite3 ships its C sources and a prebuilt binary for every
-  # platform. The app needs lib/ and the one binary that mac.files or
-  # win.files keeps for the target.
-  - '!node_modules/better-sqlite3/{deps,src}/**'
-  - '!node_modules/better-sqlite3/binding.gyp'
+# The file list lives in mac.files and win.files, complete in each, with no
+# shared top-level list. electron-builder keeps a platform's patterns in a
+# list of their own, and a list that holds only exclusions gets `**/*` added:
+# the whole project folder then ends up in the app.
+# The self-check and the signed build stop on an app that carries anything
+# else (scripts/app-contents.mjs).
 asar: true
 asarUnpack:
   - node_modules/better-sqlite3/prebuilds/*.node
@@ -47,6 +45,12 @@ mac:
   identity: null
   artifactName: '${productName}-${version}-mac-${arch}.${ext}'
   files:
+    - out/**
+    - package.json
+    # better-sqlite3 ships its C sources and a prebuilt binary for every
+    # platform. The app needs lib/ and the one binary for the target.
+    - '!node_modules/better-sqlite3/{deps,src}/**'
+    - '!node_modules/better-sqlite3/binding.gyp'
     - '!node_modules/better-sqlite3/prebuilds/!(darwin-${arch}).node'
 dmg:
   writeUpdateInfo: false
@@ -56,6 +60,10 @@ win:
   target:
     - nsis
   files:
+    - out/**
+    - package.json
+    - '!node_modules/better-sqlite3/{deps,src}/**'
+    - '!node_modules/better-sqlite3/binding.gyp'
     - '!node_modules/better-sqlite3/prebuilds/!(win32-${arch}).node'
 nsis:
   oneClick: true

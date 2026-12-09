@@ -11,7 +11,7 @@
  *   npm run dist:mac:signed -- [arm64] [x64] [--wait-for-unlock] [--no-notarize]
  *
  * Without an architecture it builds arm64 and x64. The steps:
- *   1. build and sign each app with the hardened runtime
+ *   1. build and sign each app with the hardened runtime, check its contents
  *   2. have Apple notarise the apps, staple the tickets
  *   3. pack each app into a disk image and a zip archive, sign the image
  *   4. have Apple notarise the images, staple the tickets
@@ -39,6 +39,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+
+import { unexpectedEntries } from './app-contents.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const DIST = path.join(ROOT, 'dist')
@@ -268,6 +270,19 @@ function checkEveryExecutable(app) {
   console.log(`\n${count} executables in ${path.basename(app)} carry the certificate's signature.`)
 }
 
+/**
+ * The app carries the built files and nothing else from this folder. Checked
+ * before the app goes to Apple. @param {string} app
+ */
+function checkContents(app) {
+  const archive = path.join(app, 'Contents', 'Resources', 'app.asar')
+  const unexpected = unexpectedEntries(archive)
+  if (unexpected.length > 0) {
+    fail(`${archive} carries files that do not belong in the app: ${unexpected.join(', ')}`)
+  }
+  console.log(`\n${path.basename(app)} carries only the built app and its dependencies.`)
+}
+
 /** Gatekeeper's own verdict on an app, and its stapled ticket. @param {string} app */
 function checkNotarised(app) {
   const verdict = run('spctl', ['--assess', '--type', 'execute', '-vv', app]).output
@@ -322,6 +337,7 @@ for (const arch of arches) {
   run(process.execPath, [BUILDER, '--mac', 'dir', `--${arch}`, ...builderArgs], {
     env: builderEnv,
   })
+  checkContents(appOf(arch))
   checkSignature(appOf(arch), arch)
   checkEveryExecutable(appOf(arch))
 }

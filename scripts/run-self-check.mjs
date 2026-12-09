@@ -2,16 +2,20 @@
 /**
  * Runs the self-check of a packaged Edikte build (see src/main/smoke-check.ts)
  * with a new, empty data folder and exits with the app's result: 0 when the
- * renderer loaded its data from main, 1 otherwise.
+ * renderer loaded its data from main, 1 otherwise. Before it starts the app
+ * it checks that the app carries only the built files (see app-contents.mjs).
  *
  * Usage: node scripts/run-self-check.mjs <app executable>
  *   macOS:   <...>/Edikte.app/Contents/MacOS/Edikte
  *   Windows: <...>\Edikte.exe
  */
 import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+
+import { unexpectedEntries } from './app-contents.mjs'
 
 // The app reports a failure after 30 seconds by itself. This limit covers a
 // process that hangs before the check starts.
@@ -50,6 +54,29 @@ function runApp(file, env) {
 /** @param {unknown} error */
 function describe(error) {
   return error instanceof Error ? error.message : String(error)
+}
+
+// The archive sits in Contents/Resources on macOS and in resources on Windows.
+const appFolder = path.dirname(path.resolve(executable))
+const archive = [
+  path.join(appFolder, '..', 'Resources', 'app.asar'),
+  path.join(appFolder, 'resources', 'app.asar'),
+].find((candidate) => existsSync(candidate))
+if (archive === undefined) {
+  console.error(`::error::No app.asar found for ${executable}`)
+  process.exit(1)
+}
+try {
+  const unexpected = unexpectedEntries(archive)
+  if (unexpected.length > 0) {
+    console.error(
+      `::error::${archive} carries files that do not belong in the app: ${unexpected.join(', ')}`,
+    )
+    process.exit(1)
+  }
+} catch (error) {
+  console.error(`::error::Could not read ${archive}: ${describe(error)}`)
+  process.exit(1)
 }
 
 const userDataDir = await mkdtemp(path.join(tmpdir(), 'edikte-self-check-'))
