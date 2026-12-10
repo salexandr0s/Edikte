@@ -14,6 +14,8 @@ export default defineConfig(
     'playwright-report/',
     'corpus/',
     'src/main/db/migrations/',
+    // Worktrees of side sessions: other checkouts, linted in their own folder.
+    '.claude/',
   ]),
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
