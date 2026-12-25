@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LanguageSettingSchema, type Settings } from '@shared/domain'
 import { Card } from '../../components/ui/card'
+import { MonitorIcon, GlobeIcon } from '../../components/ui/icons'
 import { RadioGroup } from '../../components/ui/radio-group'
 import { useApp } from '../../lib/app-context'
 import { SaveStatus, useSettingsSaver } from './settings-saver'
@@ -27,7 +28,17 @@ export function LanguageOptions({ value, disabled, onChange }: LanguageOptionsPr
         aria-describedby={helpId}
         options={LanguageSettingSchema.options.map((option) => ({
           value: option,
-          label: t(`language.${option}`),
+          label: (
+            <span className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="flex h-6 w-9 items-center justify-center rounded-sm bg-accent-soft text-xs font-semibold tracking-wide text-accent-text"
+              >
+                {option === 'system' ? <MonitorIcon /> : option.toUpperCase()}
+              </span>
+              {t(`language.${option}`)}
+            </span>
+          ),
         }))}
         value={value}
         disabled={disabled}
@@ -45,7 +56,7 @@ export function LanguageCard() {
   const { settings } = useApp()
   const saver = useSettingsSaver()
   return (
-    <Card title={t('language.label')} actions={<SaveStatus saver={saver} />}>
+    <Card icon={<GlobeIcon />} title={t('language.label')} actions={<SaveStatus saver={saver} />}>
       <LanguageOptions
         value={saver.pending?.language ?? settings.language}
         disabled={saver.saving}

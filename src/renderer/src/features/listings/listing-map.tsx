@@ -1,11 +1,11 @@
 import type * as Leaflet from 'leaflet'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GeocodeProgress, ListingRow } from '@shared/domain'
 import { BASEMAP_TILE_TEMPLATE, TILE_MAX_ZOOM, TILE_URL_TEMPLATE } from '@shared/map'
 import { Button } from '../../components/ui/button'
 import { EmptyState } from '../../components/ui/empty-state'
-import { AlertCircleIcon, FitIcon } from '../../components/ui/icons'
+import { AlertCircleIcon, ExpandIcon, FitIcon, ShrinkIcon } from '../../components/ui/icons'
 import { Spinner } from '../../components/ui/spinner'
 import { useApp } from '../../lib/app-context'
 import { usingMockBridge } from '../../lib/bridge'
@@ -43,26 +43,29 @@ const MAX_BOUNDS: BoundsTuple = [
 const MIN_ZOOM = 6
 /** How close "show all" zooms in on a single pin. */
 const FIT_MAX_ZOOM = 16
-const FIT_PADDING: LatLngTuple = [48, 48]
+const FIT_PADDING: LatLngTuple = [88, 72]
 /**
  * What the overlays cover, in pixels from each edge: the card column on the
  * left, the chip and the button along the top, the controls at the bottom
  * right. A chosen pin is panned out from under them.
  */
-const COVERED = { left: 12 + 320 + 16, top: 56, right: 56, bottom: 56 }
+const COVERED = { left: 12 + 320 + 88, top: 96, right: 88, bottom: 56 }
 /** Seconds; the contract's slow step. */
 const PAN_DURATION = 0.22
 
 interface ListingMapProps {
   rows: ListingRow[]
   geocode: GeocodeProgress
+  expanded: boolean
+  onExpand: (expanded: boolean) => void
   onOpen: (row: ListingRow) => void
 }
 
-export function ListingMap({ rows, geocode, onOpen }: ListingMapProps) {
+export function ListingMap({ rows, geocode, expanded, onExpand, onOpen }: ListingMapProps) {
   const { t } = useTranslation()
   const format = useFormat()
   const { settings } = useApp()
+  const expandButton = useRef<HTMLButtonElement>(null)
   const element = useRef<HTMLDivElement>(null)
   const leaflet = useRef<typeof Leaflet | null>(null)
   const tilesRef = useRef<Leaflet.TileLayer | null>(null)
@@ -233,26 +236,32 @@ export function ListingMap({ rows, geocode, onOpen }: ListingMapProps) {
       const count = pin.rows.length
       const price = pinPrice(pin.rows)
       const countLabel = t('collections.count', { count })
-      let text = count > 1 ? countLabel : t(`propertyType.${first.propertyType}`)
-      if (price !== null) {
-        const amount = format.eur(price.amount)
-        text = t(`listings.row.otherPrice.${price.basis}`, {
-          value: count > 1 ? t('map.from', { value: amount }) : amount,
-        })
-      }
-      const name = price === null && count > 1 ? countLabel : t('map.pin', { price: text, count })
       const label = document.createElement('span')
       label.className = 'edk-pin__label'
       const content = document.createElement('span')
       content.className = 'edk-pin__text'
-      content.textContent = text
+      // Keep the basis separate so a long translated label never hides the price.
+      let text: string
+      if (price === null) {
+        text = count > 1 ? countLabel : t(`propertyType.${first.propertyType}`)
+        content.textContent = text
+      } else {
+        const basis = document.createElement('span')
+        basis.className = 'edk-pin__basis'
+        basis.textContent = t(`listings.columns.price.${price.basis}`)
+        const amount = format.eur(price.amount)
+        const value = count > 1 ? t('map.from', { value: amount }) : amount
+        text = `${basis.textContent} ${value}`
+        content.append(basis, ' ', value)
+      }
       label.append(content)
       if (price !== null && count > 1) {
         const countBadge = document.createElement('span')
         countBadge.className = 'edk-pin__count'
         countBadge.textContent = format.number(count)
-        label.append(countBadge)
+        label.append(' ', countBadge)
       }
+      const name = price === null && count > 1 ? countLabel : t('map.pin', { price: text, count })
       const marker = L.marker([pin.lat, pin.lng], {
         icon: L.divIcon({
           className: cx(
@@ -273,7 +282,11 @@ export function ListingMap({ rows, geocode, onOpen }: ListingMapProps) {
         setSelectedKey(pin.key)
       })
       group.addLayer(marker)
-      marker.getElement()?.setAttribute('aria-label', name)
+      const icon = marker.getElement()
+      icon?.setAttribute('aria-label', name)
+      // Leaflet focuses the entire map on mousedown. If the map extends below
+      // the window that scrolls the pin away before the click reaches it.
+      icon?.addEventListener('mousedown', stopMapFocus)
       markerByKey.current.set(pin.key, marker)
     }
     if (focused !== null) {
@@ -291,47 +304,61 @@ export function ListingMap({ rows, geocode, onOpen }: ListingMapProps) {
       marker.getElement()?.classList.toggle('is-selected', chosen)
       marker.setZIndexOffset(chosen ? 1000 : 0)
     }
-    if (map === null || selected === null || pannedFor.current === selected.key) return
+    if (selected === null) {
+      pannedFor.current = null
+      return
+    }
+    if (map === null || pannedFor.current === selected.key) return
     pannedFor.current = selected.key
     const point = map.latLngToContainerPoint([selected.lat, selected.lng])
     const size = map.getSize()
-    const dx =
-      point.x < COVERED.left
-        ? point.x - COVERED.left
-        : Math.max(0, point.x - (size.x - COVERED.right))
+    const left = Math.min(COVERED.left, size.x - COVERED.right)
+    const dx = point.x < left ? point.x - left : Math.max(0, point.x - (size.x - COVERED.right))
     const dy =
       point.y < COVERED.top
         ? point.y - COVERED.top
         : Math.max(0, point.y - (size.y - COVERED.bottom))
-    if (dx !== 0 || dy !== 0) map.panBy([dx, dy], { duration: PAN_DURATION })
+    if (dx !== 0 || dy !== 0)
+      map.panBy([dx, dy], {
+        duration: PAN_DURATION,
+        animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      })
   }, [map, selected])
 
-  // The map fills what the screen leaves it; a new size needs new tiles.
+  // A new observer immediately fires. Keep one per map so opening a pin
+  // or getting fresh rows cannot trigger another fit and tile request.
+  const resizeMap = useEffectEvent(() => {
+    if (map === null) return
+    if (touched.current || selected !== null) map.invalidateSize({ pan: true, animate: false })
+    else fit(places)
+  })
   useEffect(() => {
     const container = element.current
     if (map === null || container === null) return
     let frame = 0
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        if (touched.current) map.invalidateSize({ pan: false })
-        else fit(places)
-      })
+      frame = requestAnimationFrame(() => resizeMap())
     })
     observer.observe(container)
     return () => {
       cancelAnimationFrame(frame)
       observer.disconnect()
     }
-  }, [map, fit, places])
+  }, [map])
 
   return (
     <div
-      className="edk-map relative isolate min-h-90 flex-1 overflow-hidden rounded-lg border border-border bg-bg-muted shadow-xs"
+      className="edk-map relative isolate min-h-80 flex-1 md:short:min-h-72 overflow-clip rounded-lg border border-border bg-bg-muted shadow-xs"
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && selectedKey !== null) {
+        if (event.key !== 'Escape') return
+        if (selectedKey !== null) {
           event.stopPropagation()
           closeCard()
+        } else if (expanded) {
+          event.stopPropagation()
+          onExpand(false)
+          expandButton.current?.focus({ preventScroll: true })
         }
       }}
     >
@@ -353,7 +380,7 @@ export function ListingMap({ rows, geocode, onOpen }: ListingMapProps) {
       {map !== null && (
         <>
           {/* The chip and the card share the left column; the card takes what the chip leaves. */}
-          <div className="edk-map-overlay top-3 bottom-10 left-3 flex w-80 flex-col items-start gap-2 pointer-events-none">
+          <div className="edk-map-overlay top-3 bottom-10 left-3 flex w-80 max-w-[calc(100%-7rem)] flex-col items-start gap-2 pointer-events-none">
             <MapStatus
               geocode={geocode}
               withoutLocation={withoutLocation}
@@ -368,15 +395,23 @@ export function ListingMap({ rows, geocode, onOpen }: ListingMapProps) {
               />
             )}
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="edk-map-overlay top-3 right-3 shadow-md"
-            onClick={() => fit(places)}
-          >
-            <FitIcon className="text-fg-muted" />
-            {t('map.showAll')}
-          </Button>
+          <div className="edk-map-overlay top-3 right-3 flex items-center gap-2">
+            <Button variant="outline" size="sm" className="shadow-md" onClick={() => fit(places)}>
+              <FitIcon className="text-fg-muted" />
+              <span className="max-sm:sr-only">{t('map.showAll')}</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              className="shadow-md"
+              ref={expandButton}
+              aria-label={t(expanded ? 'map.collapse' : 'map.expand')}
+              title={t(expanded ? 'map.collapse' : 'map.expand')}
+              onClick={() => onExpand(!expanded)}
+            >
+              {expanded ? <ShrinkIcon /> : <ExpandIcon />}
+            </Button>
+          </div>
           <div className="edk-map-overlay right-3 bottom-3 flex flex-col items-end gap-2">
             <ScaleBar map={map} />
             <ZoomButtons map={map} />
@@ -394,4 +429,8 @@ export function ListingMap({ rows, geocode, onOpen }: ListingMapProps) {
       )}
     </div>
   )
+}
+
+function stopMapFocus(event: MouseEvent) {
+  event.stopPropagation()
 }

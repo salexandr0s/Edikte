@@ -118,6 +118,13 @@ describe('clusterPins', () => {
     expect(pins.every((pin) => pin.places.length === 1)).toBe(true)
   })
 
+  it('leaves room for both the price basis and the amount above a pin', () => {
+    const column = groupPins([at('a', 48.2, 16.3), at('b', 48.16, 16.3)])
+    // At 40 pixels apart, a two-line price would obscure the other marker.
+    expect(clusterPins(column, projectAt(1_000))).toHaveLength(1)
+    expect(clusterPins(column, projectAt(1_500))).toHaveLength(2)
+  })
+
   it('joins a place with the ones its label would overlap, not with their neighbours in turn', () => {
     // 100 px between neighbours: a takes b, c is 200 px from a and stays on its own.
     const pins = clusterPins(places, projectAt(10_000))

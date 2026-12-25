@@ -25,10 +25,10 @@ interface ChipGroupProps<T extends string | number> {
 
 // The check mark shows the state without relying on colour.
 const CHIP = cx(
-  'inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface px-3 text-sm text-fg shadow-xs transition-[background-color,border-color,color,box-shadow] duration-120 select-none',
+  'inline-flex min-h-8 max-w-full items-center gap-1 rounded-md border border-border bg-surface px-3 text-sm text-fg shadow-xs transition-[background-color,border-color,color,box-shadow] duration-120 select-none',
   'hover:border-border-strong hover:bg-surface-hover',
   'aria-pressed:border-accent-fill aria-pressed:bg-accent-soft aria-pressed:text-accent-text aria-pressed:shadow-none',
-  'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring-soft',
+  'focus-visible:ring-3 focus-visible:ring-ring-soft',
 )
 
 /** Multiple choice as toggle chips: Tab enters, arrow keys move, Space toggles. */
@@ -170,7 +170,7 @@ export function RangeFilter({ label, help, className, min, max, onChange }: Rang
   const { t } = useTranslation()
   return (
     <fieldset className={cx('flex min-w-0 flex-col gap-2', className)}>
-      <Legend>{label}</Legend>
+      <Legend className="mb-1.5">{label}</Legend>
       <div className="grid grid-cols-2 gap-2">
         <NumberFilter
           label={t('filters.from')}
@@ -208,8 +208,8 @@ export function DateRangeFilter({ label, className, min, max, onChange }: DateRa
   const read = (value: string) => (LocalDateSchema.safeParse(value).success ? value : null)
   return (
     <fieldset className={cx('flex min-w-0 flex-col gap-2', className)}>
-      <Legend>{label}</Legend>
-      <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
+      <Legend className="mb-1.5">{label}</Legend>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
         <DateBound
           label={t('filters.from')}
           value={min}

@@ -6,4 +6,4 @@ export const TILE = 'rounded-lg border border-border bg-surface shadow-xs'
 
 /** Added when the whole tile is one click target (card.v1 hover). */
 export const TILE_INTERACTIVE =
-  'transition-[border-color,background-color,box-shadow] duration-120 hover:border-border-strong hover:bg-surface-hover hover:shadow-sm'
+  'transition-[border-color,background-color,box-shadow] duration-120 hover:border-accent/50 hover:shadow-md focus-within:border-accent'

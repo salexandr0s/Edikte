@@ -17,7 +17,6 @@ import { SegmentedControl } from '../../components/ui/segmented-control'
 import { Select } from '../../components/ui/select'
 import { Spinner } from '../../components/ui/spinner'
 import { cx } from '../../lib/cx'
-import { useFormat } from '../../lib/format'
 import { ListingMap } from './listing-map'
 import { insolvencyOnly, nextSort, type AnalysisTracker, type ListingSort } from './query-helpers'
 import { ResultsTable } from './results-table'
@@ -27,7 +26,8 @@ import type { SyncControls } from './use-sync'
 
 const FRAME = 'rounded-lg border border-border bg-surface shadow-xs'
 
-export type ListingView = 'list' | 'map'
+type ViewOption = 'list' | 'map'
+export type ListingView = ViewOption | 'expanded'
 
 interface ListingResultsProps {
   actions: ReactNode
@@ -47,7 +47,7 @@ interface ListingResultsProps {
   onToggleHidden: (row: ListingRow) => void
 }
 
-/** Count, view toggle, sort order and the table or map, or the empty state that explains what to do. */
+/** Batch actions, view toggle, sort order and the table or map, or the empty state that explains what to do. */
 export function ListingResults({
   actions,
   titleId,
@@ -63,16 +63,15 @@ export function ListingResults({
   ...rowActions
 }: ListingResultsProps) {
   const { t } = useTranslation()
-  const format = useFormat()
   const { page, error, loading, reload } = state
   const salesOnly = insolvencyOnly(query)
   // Main looks addresses up only while the map is open.
-  const geocode = useGeocode(view === 'map')
+  const geocode = useGeocode(view !== 'list')
 
   if (page === null) {
     if (error === null) {
       return (
-        <div className="flex justify-center py-16">
+        <div className={cx(FRAME, 'flex justify-center py-16')}>
           <Spinner label={t('common.loading')} />
         </div>
       )
@@ -112,24 +111,20 @@ export function ListingResults({
   }
 
   return (
-    <div className={cx('flex flex-col gap-3', view === 'map' && 'min-h-0 flex-1')}>
-      <div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p aria-live="polite" className="text-sm text-fg-muted tabular-nums">
-            {t('listings.count', {
-              count: page.totalInScope,
-              shown: format.number(rows.length),
-              total: format.number(page.totalInScope),
-            })}
-          </p>
-          {loading && <Spinner className="size-3.5 text-fg-muted" />}
-          <div className="flex flex-wrap items-center gap-2">{actions}</div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+    <div className={cx('flex flex-col gap-3', view !== 'list' && 'min-h-0 flex-1')}>
+      <div
+        className={
+          view === 'expanded'
+            ? 'hidden'
+            : 'flex min-h-8 flex-wrap items-center justify-between gap-3'
+        }
+      >
+        <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div>
+        <div className="flex min-w-0 flex-wrap items-center gap-3 sm:ml-auto">
           {view === 'list' && (
             <SortControl sort={query.sort} salesOnly={salesOnly} onSort={onSort} />
           )}
-          <ViewToggle view={view} onViewChange={onViewChange} />
+          <ViewToggle view={view === 'list' ? 'list' : 'map'} onViewChange={onViewChange} />
         </div>
       </div>
 
@@ -160,8 +155,14 @@ export function ListingResults({
             </Button>
           }
         />
-      ) : view === 'map' ? (
-        <ListingMap rows={rows} geocode={geocode} onOpen={rowActions.onOpen} />
+      ) : view !== 'list' ? (
+        <ListingMap
+          rows={rows}
+          geocode={geocode}
+          onOpen={rowActions.onOpen}
+          expanded={view === 'expanded'}
+          onExpand={(expand) => onViewChange(expand ? 'expanded' : 'map')}
+        />
       ) : (
         <ResultsTable
           labelledBy={titleId}
@@ -184,8 +185,8 @@ function ViewToggle({
   view,
   onViewChange,
 }: {
-  view: ListingView
-  onViewChange: (view: ListingView) => void
+  view: ViewOption
+  onViewChange: (view: ViewOption) => void
 }) {
   const { t } = useTranslation()
   return (
@@ -235,8 +236,8 @@ function SortControl({
   const { t } = useTranslation()
   const id = useId()
   return (
-    <div className="flex items-center gap-2">
-      <label htmlFor={id} className="text-sm whitespace-nowrap text-fg-muted">
+    <div className="flex min-w-0 items-center gap-2">
+      <label htmlFor={id} className="text-sm whitespace-nowrap text-fg-muted max-lg:sr-only">
         {t('listings.sort.label')}
       </label>
       <Select

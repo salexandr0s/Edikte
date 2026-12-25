@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+import { SectionIndex } from '../../components/ui/section-index'
 import { useTranslation } from 'react-i18next'
 import {
   CheckCircleIcon,
@@ -31,26 +33,25 @@ const SECTIONS = [
 
 export function SettingsScreen() {
   const { t } = useTranslation()
+  const links = useMemo(
+    () =>
+      SECTIONS.map(({ id, label, icon: Icon }) => ({
+        id: `settings-${id}`,
+        label: t(label),
+        icon: <Icon />,
+      })),
+    [t],
+  )
   return (
-    <Page>
+    <Page width="form">
       <PageHeader title={t('settings.title')} />
       <div className="grid items-start gap-6 md:grid-cols-[auto_minmax(0,1fr)] lg:gap-8">
-        <nav
-          aria-label={t('settings.title')}
-          className="flex flex-wrap gap-1 rounded-lg border border-border bg-surface p-2 shadow-xs md:sticky md:top-6 md:w-48 md:flex-col"
-        >
-          {SECTIONS.map(({ id, label, icon: Icon }) => (
-            <a
-              key={id}
-              href={`#settings-${id}`}
-              className="flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-fg transition-colors hover:bg-fill-muted focus-visible:bg-accent-soft"
-            >
-              <Icon className="shrink-0 text-fg-muted" />
-              {t(label)}
-            </a>
-          ))}
-        </nav>
-        <div className="flex min-w-0 max-w-3xl flex-col gap-6">
+        <SectionIndex
+          label={t('settings.title')}
+          sections={links}
+          className="rounded-lg border border-border bg-surface p-3 shadow-xs md:top-6 md:max-h-[calc(100dvh-8rem)] md:w-60 md:overflow-y-auto lg:w-64"
+        />
+        <div className="flex min-w-0 flex-col gap-5">
           {SECTIONS.map(({ id, content: Section }) => (
             <div key={id} id={`settings-${id}`} tabIndex={-1} className="scroll-mt-6 rounded-lg">
               <Section />

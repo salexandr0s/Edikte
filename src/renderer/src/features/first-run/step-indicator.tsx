@@ -12,7 +12,7 @@ interface StepIndicatorProps {
 export function StepIndicator({ steps, current }: StepIndicatorProps) {
   const { t } = useTranslation()
   return (
-    <ol aria-label={t('firstRun.steps')} className="flex flex-wrap items-center gap-2">
+    <ol aria-label={t('firstRun.steps')} className="mt-4 hidden flex-col md:flex">
       {steps.map(({ id, label }, index) => {
         const done = index < current
         const active = index === current
@@ -20,21 +20,21 @@ export function StepIndicator({ steps, current }: StepIndicatorProps) {
           <li
             key={id}
             aria-current={active ? 'step' : undefined}
-            className="flex items-center gap-2"
+            className="flex flex-col items-start"
           >
             <span
               className={cx(
-                'flex h-8 items-center gap-2 rounded-full py-0.5 pr-3 pl-1 text-sm transition-colors duration-160',
-                active ? 'bg-accent-soft font-medium text-accent-text' : 'text-fg-muted',
+                'flex min-h-8 items-center gap-3 text-sm transition-colors',
+                active ? 'font-semibold text-accent-text' : 'text-fg-muted',
               )}
             >
               <span
                 aria-hidden
                 className={cx(
-                  'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors duration-160',
-                  done && 'bg-accent-fill text-white shadow-raised',
-                  active && 'bg-surface text-accent-text shadow-sm',
-                  !done && !active && 'bg-fill-muted text-fg-muted',
+                  'flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors duration-160',
+                  active && 'bg-accent-fill text-white shadow-raised',
+                  done && 'bg-accent-subtle text-accent-subtle-fg',
+                  !done && !active && 'bg-surface text-fg-muted ring-1 ring-border',
                 )}
               >
                 {done ? <CheckIcon className="size-3" strokeWidth={2.25} /> : index + 1}
@@ -45,7 +45,10 @@ export function StepIndicator({ steps, current }: StepIndicatorProps) {
             {index < steps.length - 1 && (
               <span
                 aria-hidden
-                className={cx('h-px w-6 transition-colors', done ? 'bg-accent-fill' : 'bg-border')}
+                className={cx(
+                  'ml-4 h-5 w-px transition-colors',
+                  done ? 'bg-accent-fill' : 'bg-border-strong',
+                )}
               />
             )}
           </li>

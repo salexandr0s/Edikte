@@ -22,7 +22,13 @@ import { useOpenDocument } from './use-detail-actions'
 type ProgressMap = ReadonlyMap<number, ActiveDocumentProgress>
 
 /** The listing's documents with download, open and live transfer progress. */
-export function DocumentsCard({ documents }: { documents: readonly DocumentInfo[] }) {
+export function DocumentsCard({
+  id,
+  documents,
+}: {
+  id: string
+  documents: readonly DocumentInfo[]
+}) {
   const { t } = useTranslation()
   const [progress, setProgress] = useState<ProgressMap>(() => new Map())
   // Answers of documents:download, shown until the next listing reload has them too.
@@ -38,7 +44,12 @@ export function DocumentsCard({ documents }: { documents: readonly DocumentInfo[
   }
 
   return (
-    <Card title={t('documents.title')}>
+    <Card
+      id={id}
+      className="scroll-mt-5 min-[60rem]:scroll-mt-16"
+      icon={<DocumentIcon />}
+      title={t('documents.title')}
+    >
       {documents.length === 0 ? (
         <p className="text-sm text-fg-muted">{t('documents.empty')}</p>
       ) : (
@@ -118,12 +129,12 @@ function DocumentRow({ doc, progress, onDownloaded }: DocumentRowProps) {
         <div className="flex min-w-0 grow basis-48 items-start gap-3">
           <div
             aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-md bg-fill-muted text-fg-muted"
+            className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent-text"
           >
             <DocumentIcon />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <p id={kindId} className="text-sm font-medium">
+            <p id={kindId} className="text-sm font-medium wrap-anywhere">
               {t(`documents.kind.${doc.kind}`)}
             </p>
             {titleAddsToKind(doc.title, t(`documents.kind.${doc.kind}`, { lng: 'de' })) && (
@@ -147,7 +158,7 @@ function DocumentRow({ doc, progress, onDownloaded }: DocumentRowProps) {
             </div>
           </div>
         </div>
-        <div className="ml-auto flex shrink-0 gap-2">
+        <div className="ml-auto flex max-w-full flex-wrap gap-2">
           {!doc.downloaded && doc.removedAt === null && (
             <Button
               size="sm"

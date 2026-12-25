@@ -85,7 +85,7 @@ function RunRow({ run }: { run: SyncRunDetail }) {
         </p>
       )}
       {run.note !== null && (
-        // The technical reason in English, as the sync bar shows it for the latest run.
+        // Preserve the full technical reason when the sync bar shows a translated message.
         <p
           className={cx(
             'text-xs wrap-anywhere',

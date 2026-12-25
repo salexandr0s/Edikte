@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { InsolvencyContact, InsolvencyFacts } from '@shared/domain'
+import { BuildingsIcon } from '../../components/ui/icons'
 import { Card } from '../../components/ui/card'
 import { Fact, FactList } from './fact-list'
 
@@ -13,9 +14,11 @@ export function InsolvencyCard({ facts }: { facts: InsolvencyFacts }) {
   const { t } = useTranslation()
   const paired = facts.deputy !== null
   return (
-    <Card title={t('detail.insolvency.title')}>
+    <Card icon={<BuildingsIcon />} title={t('detail.insolvency.title')}>
       <div className="flex flex-col gap-6 [&>*+*]:border-t [&>*+*]:border-border [&>*+*]:pt-6">
-        <div className={paired ? 'grid grid-cols-2 gap-x-10' : undefined}>
+        <div
+          className={paired ? 'grid gap-6 min-[960px]:grid-cols-2 min-[960px]:gap-10' : undefined}
+        >
           <Contact role="administrator" contact={facts.administrator} alone={!paired} />
           {facts.deputy !== null && <Contact role="deputy" contact={facts.deputy} alone={false} />}
         </div>

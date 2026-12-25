@@ -27,9 +27,9 @@ export interface Point {
 
 /**
  * Nearer than this on screen, two labels would overlap: a label is up to
- * 180 px wide and 24 px high and hangs above its point.
+ * 180 px wide and 44 px high and hangs above its point.
  */
-export const LABEL_GAP: Point = { x: 120, y: 30 }
+export const LABEL_GAP: Point = { x: 180, y: 52 }
 
 /** One place per position; auctions whose address resolved to the same point share it. */
 export function groupPins(rows: ListingRow[]): Place[] {
@@ -68,16 +68,16 @@ export function clusterPins(places: Place[], project: (place: Place) => Point): 
     .sort((a, b) => a.point.y - b.point.y || a.point.x - b.point.x)
   const taken = new Set<string>()
   const pins: Pin[] = []
-  for (const anchor of projected) {
+  for (const [index, anchor] of projected.entries()) {
     if (taken.has(anchor.place.key)) continue
     taken.add(anchor.place.key)
     const members = [anchor.place]
-    for (const other of projected) {
-      if (taken.has(other.place.key)) continue
-      if (
-        Math.abs(other.point.x - anchor.point.x) < LABEL_GAP.x &&
-        Math.abs(other.point.y - anchor.point.y) < LABEL_GAP.y
-      ) {
+    // Earlier points are already accounted for. The projection is ordered
+    // by height, so stop as soon as the next label clears this one.
+    for (let j = index + 1; j < projected.length; j += 1) {
+      const other = projected[j]
+      if (!other || other.point.y - anchor.point.y >= LABEL_GAP.y) break
+      if (!taken.has(other.place.key) && Math.abs(other.point.x - anchor.point.x) < LABEL_GAP.x) {
         taken.add(other.place.key)
         members.push(other.place)
       }

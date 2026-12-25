@@ -351,3 +351,88 @@ export function BellIcon(props: IconProps) {
     </Icon>
   )
 }
+
+export function CourtIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M1.5 5.5V5L8 1.5 14.5 5v.5h-13ZM3 8v3.5M6.3 8v3.5M9.7 8v3.5M13 8v3.5M1.5 14h13" />
+    </Icon>
+  )
+}
+
+export function GridIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="2" y="2" width="4.5" height="4.5" rx="1" />
+      <rect x="9.5" y="2" width="4.5" height="4.5" rx="1" />
+      <rect x="2" y="9.5" width="4.5" height="4.5" rx="1" />
+      <rect x="9.5" y="9.5" width="4.5" height="4.5" rx="1" />
+    </Icon>
+  )
+}
+
+export function BuildingsIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M1 14h14M2.5 14V2h7v12m0-8h4v8M5.5 5h1M5.5 8h1m-1 6v-3h1v3" />
+    </Icon>
+  )
+}
+
+export function CalendarIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="2" y="3.5" width="12" height="11" rx="2" />
+      <path d="M5 1.5V5m6-3.5V5M2 7.5h12M5 11h2" />
+    </Icon>
+  )
+}
+
+export function ArrowRightIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2 8h12m-5-5 5 5-5 5" />
+    </Icon>
+  )
+}
+
+export function MonitorIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="1.5" y="2" width="13" height="9.5" rx="1.5" />
+      <path d="M8 11.5V14m-3 0h6" />
+    </Icon>
+  )
+}
+
+export function MoonIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M7 1.8a6.3 6.3 0 1 0 7.2 7.3A5.5 5.5 0 0 1 7 1.8Z" />
+    </Icon>
+  )
+}
+
+export function EuroIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M13 3.5a5 5 0 0 0-3.5-1.4c-6.2 0-6.2 11.8 0 11.8a5 5 0 0 0 3.5-1.4M2 6.5h8M2 9.5h7" />
+    </Icon>
+  )
+}
+
+export function ExpandIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4" />
+    </Icon>
+  )
+}
+
+export function ShrinkIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2 6h4V2m4 0v4h4m0 4h-4v4m-4 0v-4H2" />
+    </Icon>
+  )
+}

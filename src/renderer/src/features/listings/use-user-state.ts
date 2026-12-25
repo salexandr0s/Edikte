@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ListingPage, ListingQuery, ListingRow } from '@shared/domain'
 import { useToast } from '../../components/ui/toast'
@@ -35,7 +35,7 @@ export function useUserState(
   listing: Pick<ListingPageState, 'page' | 'pageRequest' | 'requestsSent' | 'reload'>,
   query: Pick<ListingQuery, 'showHidden' | 'starredOnly'>,
 ): UserStateControls {
-  const { page, pageRequest } = listing
+  const { page, pageRequest, requestsSent, reload } = listing
   const { t } = useTranslation()
   const toast = useToast()
   const lastId = useRef(0)
@@ -53,46 +53,53 @@ export function useUserState(
   }
   const rows = page === null ? [] : applyUserStatePatches(page.rows, pendingPatches(changes), query)
 
-  function track(event: UserStateEvent) {
-    setTracked((current) => ({
-      ...current,
-      changes: nextPendingUserState(current.changes, event),
-    }))
-  }
+  const update = useCallback(
+    async (row: ListingRow, patch: UserStatePatch, failure: string) => {
+      function track(event: UserStateEvent) {
+        setTracked((current) => ({
+          ...current,
+          changes: nextPendingUserState(current.changes, event),
+        }))
+      }
 
-  async function update(row: ListingRow, patch: UserStatePatch, failure: string) {
-    lastId.current += 1
-    const id = lastId.current
-    track({ kind: 'sent', id, caseKey: row.caseKey, patch })
-    try {
-      await invoke('userState:update', { caseKey: row.caseKey, ...patch })
-      track({ kind: 'saved', id, requestsSent: listing.requestsSent() })
-      listing.reload()
-      return true
-    } catch (error) {
-      track({ kind: 'failed', id })
-      toast({ kind: 'error', title: failure, description: t(`errors.${errorCode(error)}`) })
-      return false
-    }
-  }
+      lastId.current += 1
+      const id = lastId.current
+      track({ kind: 'sent', id, caseKey: row.caseKey, patch })
+      try {
+        await invoke('userState:update', { caseKey: row.caseKey, ...patch })
+        track({ kind: 'saved', id, requestsSent: requestsSent() })
+        reload()
+        return true
+      } catch (error) {
+        track({ kind: 'failed', id })
+        toast({ kind: 'error', title: failure, description: t(`errors.${errorCode(error)}`) })
+        return false
+      }
+    },
+    [requestsSent, reload, t, toast],
+  )
+  const star = useCallback(
+    (row: ListingRow) => void update(row, { starred: !row.starred }, t('listings.row.starFailed')),
+    [t, update],
+  )
 
-  async function toggleHidden(row: ListingRow) {
-    const hidden = !row.hidden
-    const saved = await update(row, { hidden }, t('listings.row.hideFailed'))
-    if (!saved || !hidden) return
-    toast({
-      kind: 'info',
-      title: t('listings.row.hiddenToast'),
-      action: {
-        label: t('listings.row.undo'),
-        onClick: () => void update(row, { hidden: false }, t('listings.row.hideFailed')),
-      },
-    })
-  }
+  const toggleHidden = useCallback(
+    (row: ListingRow) => {
+      const hidden = !row.hidden
+      void update(row, { hidden }, t('listings.row.hideFailed')).then((saved) => {
+        if (!saved || !hidden) return
+        toast({
+          kind: 'info',
+          title: t('listings.row.hiddenToast'),
+          action: {
+            label: t('listings.row.undo'),
+            onClick: () => void update(row, { hidden: false }, t('listings.row.hideFailed')),
+          },
+        })
+      })
+    },
+    [t, toast, update],
+  )
 
-  return {
-    rows,
-    star: (row) => void update(row, { starred: !row.starred }, t('listings.row.starFailed')),
-    toggleHidden: (row) => void toggleHidden(row),
-  }
+  return { rows, star, toggleHidden }
 }

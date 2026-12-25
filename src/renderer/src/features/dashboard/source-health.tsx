@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { SourceCoverage } from '@shared/notifications'
+import { AlertCircleIcon, CheckCircleIcon, SettingsIcon } from '../../components/ui/icons'
 import { Button } from '../../components/ui/button'
 import { useApp } from '../../lib/app-context'
 import { useFormat } from '../../lib/format'
@@ -25,7 +26,15 @@ export function SourceHealth({
           const status = source.lastRun === null ? null : displaySyncStatus(source.lastRun)
           return (
             <li key={source.source} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
-              <h3 className="text-sm font-medium">{t(`edictSource.${source.source}`)}</h3>
+              <h3 className="flex items-center gap-2 text-sm font-medium">
+                {status === 'ok' ? (
+                  <CheckCircleIcon className="text-success-text" />
+                ) : (
+                  status !== null &&
+                  status !== 'running' && <AlertCircleIcon className="text-warning-text" />
+                )}
+                {t(`edictSource.${source.source}`)}
+              </h3>
               <p className="text-xs text-fg-muted">
                 {source.lastSuccessAt === null
                   ? t('dashboard.neverSynced')
@@ -59,6 +68,7 @@ export function SourceHealth({
         size="sm"
         onClick={() => navigate({ screen: 'settings' })}
       >
+        <SettingsIcon />
         {t('dashboard.openSettings')}
       </Button>
     </div>

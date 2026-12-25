@@ -30,7 +30,11 @@ export function BundeslandCheckboxes({
   const describedBy = [errorId, helpId].filter(Boolean).join(' ')
 
   return (
-    <fieldset aria-describedby={describedBy === '' ? undefined : describedBy}>
+    <fieldset
+      aria-invalid={error !== undefined || undefined}
+      className="min-w-0 rounded-md aria-invalid:outline-2 aria-invalid:outline-offset-4 aria-invalid:outline-danger-text"
+      aria-describedby={describedBy === '' ? undefined : describedBy}
+    >
       <Legend className="mb-1.5">{legend}</Legend>
       <div className="flex flex-col gap-3">
         {help !== undefined && (
@@ -38,10 +42,11 @@ export function BundeslandCheckboxes({
             {help}
           </p>
         )}
-        <div className="grid grid-cols-3 gap-x-4 gap-y-2.5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-x-1.5 gap-y-1.5 sm:grid-cols-3 short:gap-y-1">
           {BundeslandSchema.options.map((land) => (
             <Checkbox
               key={land}
+              className="rounded-sm px-1.5 py-1.5 transition-colors hover:bg-surface-hover has-data-[state=checked]:bg-accent-soft short:py-0.5"
               label={t(`bundesland.${land}`)}
               checked={selected.includes(land)}
               disabled={disabled}

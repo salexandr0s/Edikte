@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Bundesland, EdictSource } from '@shared/enums'
+import { Streetscape } from '../../components/ui/architecture'
 import { Button } from '../../components/ui/button'
 import { ChevronLeftIcon, ChevronRightIcon } from '../../components/ui/icons'
 import { useToast } from '../../components/ui/toast'
@@ -40,7 +41,10 @@ export function FirstRunScreen() {
 
   // Screen reader and keyboard users continue at the new step's heading.
   useEffect(() => {
-    if (stepChanged.current) headingRef.current?.focus()
+    if (stepChanged.current) {
+      headingRef.current?.focus({ preventScroll: true })
+      headingRef.current?.scrollIntoView({ block: 'nearest' })
+    }
   }, [stepIndex])
 
   function goTo(index: number) {
@@ -71,76 +75,86 @@ export function FirstRunScreen() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-8">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight">{t('firstRun.title')}</h1>
-        <p className="max-w-xl text-base text-fg-muted">{t('firstRun.welcome')}</p>
-      </header>
+    <div className="mx-auto flex min-h-full max-w-5xl flex-col justify-center px-4 py-4 sm:px-6">
+      <div className="grid rounded-lg border border-border bg-surface shadow-md md:h-[clamp(26rem,calc(100dvh-6rem),38rem)] md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-[minmax(0,1fr)]">
+        <header className="flex min-h-0 min-w-0 flex-col overflow-clip rounded-t-lg border-b border-accent-subtle bg-accent-soft md:rounded-l-lg md:rounded-tr-none md:border-r md:border-b-0">
+          <div className="flex shrink-0 flex-col gap-3 p-5 sm:p-8 lg:p-10">
+            <h1 className="text-3xl font-semibold tracking-tight">{t('firstRun.title')}</h1>
+            <p className="max-w-xl text-sm leading-relaxed text-fg-muted sm:text-base">
+              {t('firstRun.welcome')}
+            </p>
+            <StepIndicator
+              steps={STEPS.map((id) => ({ id, label: t(`firstRun.${id}.title`) }))}
+              current={stepIndex}
+            />
+          </div>
+          <div className="mt-auto hidden min-h-0 md:flex md:items-end md:justify-center">
+            <Streetscape />
+          </div>
+        </header>
 
-      <StepIndicator
-        steps={STEPS.map((id) => ({ id, label: t(`firstRun.${id}.title`) }))}
-        current={stepIndex}
-      />
-
-      <section
-        aria-labelledby={headingId}
-        className="flex flex-col gap-6 rounded-lg border border-border bg-surface p-6 shadow-xs"
-      >
-        <div className="flex flex-col gap-1">
-          <p className="sr-only">
-            {t('firstRun.stepOf', { current: stepIndex + 1, total: STEPS.length })}
-          </p>
-          <h2
-            id={headingId}
-            ref={headingRef}
-            tabIndex={-1}
-            className="text-xl font-semibold tracking-tight outline-none"
+        <section aria-labelledby={headingId} className="flex min-h-0 min-w-0 flex-col">
+          <div
+            key={step}
+            className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 py-5 sm:px-8 sm:pt-6 lg:gap-6 lg:px-10 lg:pt-8 short:gap-3 short:py-3"
           >
-            {t(`firstRun.${step}.title`)}
-          </h2>
-          <p className="text-sm text-fg-muted">{t(`firstRun.${step}.text`)}</p>
-        </div>
+            <div className="flex flex-col gap-1.5">
+              <p className="text-xs font-semibold tracking-wider text-accent-text uppercase">
+                {t('firstRun.stepOf', { current: stepIndex + 1, total: STEPS.length })}
+              </p>
+              <h2
+                id={headingId}
+                ref={headingRef}
+                tabIndex={-1}
+                className="text-2xl font-semibold tracking-tight outline-none"
+              >
+                {t(`firstRun.${step}.title`)}
+              </h2>
+              <p className="text-sm text-fg-muted">{t(`firstRun.${step}.text`)}</p>
+            </div>
 
-        {step === 'language' && (
-          <LanguageOptions
-            value={languageSaver.pending?.language ?? settings.language}
-            disabled={languageSaver.saving}
-            onChange={(language) => void languageSaver.save({ language })}
-          />
-        )}
-        {step === 'providers' && <ProvidersStep providers={providers} />}
-        {step === 'sync' && (
-          <SyncStep
-            sources={sources}
-            bundeslaender={bundeslaender}
-            autoSync={autoSync}
-            onBundeslaenderChange={setBundeslaender}
-            onSourcesChange={setSources}
-            onAutoSyncChange={setAutoSync}
-          />
-        )}
-        <footer className="-mx-6 -mb-6 sticky bottom-0 z-(--edk-z-sticky) flex items-center justify-between gap-3 rounded-b-lg border-t border-border bg-surface px-6 py-4">
-          {stepIndex > 0 ? (
-            <Button variant="ghost" disabled={finishing} onClick={() => goTo(stepIndex - 1)}>
-              <ChevronLeftIcon />
-              {t('common.back')}
+            {step === 'language' && (
+              <LanguageOptions
+                value={languageSaver.pending?.language ?? settings.language}
+                disabled={languageSaver.saving}
+                onChange={(language) => void languageSaver.save({ language })}
+              />
+            )}
+            {step === 'providers' && <ProvidersStep providers={providers} />}
+            {step === 'sync' && (
+              <SyncStep
+                sources={sources}
+                bundeslaender={bundeslaender}
+                autoSync={autoSync}
+                onBundeslaenderChange={setBundeslaender}
+                onSourcesChange={setSources}
+                onAutoSyncChange={setAutoSync}
+              />
+            )}
+          </div>
+          <footer className="mx-5 mt-auto flex items-center justify-between gap-3 border-t border-border bg-surface py-4 sm:mx-8 lg:mx-10 lg:py-5 short:py-3">
+            {stepIndex > 0 ? (
+              <Button variant="ghost" disabled={finishing} onClick={() => goTo(stepIndex - 1)}>
+                <ChevronLeftIcon />
+                {t('common.back')}
+              </Button>
+            ) : (
+              <span />
+            )}
+            <Button
+              loading={finishing}
+              disabled={
+                languageSaver.saving ||
+                (lastStep && (sources.length === 0 || bundeslaender.length === 0))
+              }
+              onClick={() => (lastStep ? void finish() : goTo(stepIndex + 1))}
+            >
+              {t('common.continue')}
+              {!lastStep && <ChevronRightIcon />}
             </Button>
-          ) : (
-            <span />
-          )}
-          <Button
-            loading={finishing}
-            disabled={
-              languageSaver.saving ||
-              (lastStep && (sources.length === 0 || bundeslaender.length === 0))
-            }
-            onClick={() => (lastStep ? void finish() : goTo(stepIndex + 1))}
-          >
-            {t('common.continue')}
-            {!lastStep && <ChevronRightIcon />}
-          </Button>
-        </footer>
-      </section>
+          </footer>
+        </section>
+      </div>
     </div>
   )
 }

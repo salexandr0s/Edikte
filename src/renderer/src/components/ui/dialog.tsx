@@ -100,13 +100,13 @@ export function Dialog({
             }}
             onPointerDownOutside={dismissible ? undefined : (event) => event.preventDefault()}
             className={cx(
-              'pointer-events-auto relative flex max-h-(--edk-modal-max-height) flex-col overflow-hidden rounded-lg border border-border bg-surface-elevated text-fg shadow-xl outline-none',
+              'pointer-events-auto relative flex max-h-(--edk-modal-max-height) flex-col overflow-clip rounded-lg border border-border bg-surface text-fg shadow-lg outline-none',
               'data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out',
               WIDTHS[size],
             )}
           >
-            <div className="flex min-w-0 flex-col gap-1.5 px-6 pt-6 pr-14 pb-4">
-              <RadixDialog.Title className="text-lg font-semibold tracking-tight">
+            <div className="flex min-w-0 flex-col gap-1 border-b border-border px-4 pt-5 pr-16 pb-4 wrap-anywhere sm:pl-6">
+              <RadixDialog.Title className="text-xl font-semibold tracking-tight">
                 {title}
               </RadixDialog.Title>
               {description !== undefined && (
@@ -116,13 +116,18 @@ export function Dialog({
               )}
             </div>
             {children !== undefined && (
-              <div className="min-h-0 overflow-y-auto px-6 pb-6 text-sm">{children}</div>
+              <div
+                data-scroll-viewport
+                className="min-h-0 overflow-y-auto px-4 py-5 text-sm sm:px-6"
+              >
+                {children}
+              </div>
             )}
             {footer !== undefined && (
               <div
                 className={cx(
-                  'flex flex-wrap items-center justify-end gap-2 border-t border-border bg-bg-muted px-6 py-4',
-                  children === undefined && 'mt-2',
+                  'flex flex-wrap items-center justify-end gap-3 border-t border-border bg-bg-muted px-4 py-4 sm:px-6',
+                  children === undefined && 'border-t-0',
                 )}
               >
                 {footer}

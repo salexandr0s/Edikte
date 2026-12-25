@@ -22,8 +22,9 @@ const CONFIDENCE_VARIANTS: Readonly<Record<RiskLevel, BadgeVariant>> = {
 // The result is a stack of bands with a rule between them. A band is one
 // section or a row of sections.
 const BANDS = 'flex flex-col gap-6 [&>*+*]:border-t [&>*+*]:border-border [&>*+*]:pt-6'
-const LEAD = 'grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-10'
-const THIRDS = 'grid grid-cols-3 gap-x-10'
+const LEAD =
+  'grid gap-5 rounded-md bg-accent-soft/60 p-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8 lg:p-5'
+const THIRDS = 'grid gap-5 md:grid-cols-3 lg:gap-x-8'
 
 /**
  * A finished run, most urgent first: the summary beside the checks against
@@ -64,7 +65,7 @@ export function AnalysisResult({
       {record.stale && <StaleAnalysisNotice />}
       <div className={BANDS}>
         {record.crossChecks.length === 0 ? (
-          summary
+          <div className="rounded-md bg-accent-soft/60 p-4 lg:p-5">{summary}</div>
         ) : (
           <div className={LEAD}>
             {summary}

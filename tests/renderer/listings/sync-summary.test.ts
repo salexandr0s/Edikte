@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { SyncRunSummary } from '@shared/domain'
-import { summarizeRuns } from '../../../src/renderer/src/features/listings/sync-summary'
+import {
+  summarizeRuns,
+  syncFailureKey,
+} from '../../../src/renderer/src/features/listings/sync-summary'
 
 function run(fields: Partial<SyncRunSummary>): SyncRunSummary {
   return {
@@ -19,6 +22,21 @@ function run(fields: Partial<SyncRunSummary>): SyncRunSummary {
     ...fields,
   }
 }
+
+describe('syncFailureKey', () => {
+  it('distinguishes refusals from throttling without hiding other diagnostics', () => {
+    const failure = (note: string) => run({ status: 'failed', note })
+    expect(syncFailureKey(failure('rate_limited: HTTP 403 from the site'))).toBe(
+      'sync.accessDenied',
+    )
+    expect(syncFailureKey(failure('rate_limited: HTTP 429 from the site'))).toBe(
+      'errors.rate_limited',
+    )
+    expect(syncFailureKey(failure('network: offline'))).toBe('errors.network')
+    expect(syncFailureKey(failure('Unexpected result count'))).toBeNull()
+    expect(syncFailureKey(run({ note: 'network: one page unreadable' }))).toBeNull()
+  })
+})
 
 describe('summarizeRuns', () => {
   it('reports a failed source next to one that finished later without a problem', () => {

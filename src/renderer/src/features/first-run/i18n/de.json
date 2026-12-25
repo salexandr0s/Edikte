@@ -1,24 +1,24 @@
 {
   "firstRun": {
     "title": "Edikte einrichten",
-    "welcome": "Hier finden Sie gerichtliche Versteigerungen und Insolvenzverkäufe in Österreich. Wählen Sie Ihre Sprache und die Quellen und Bundesländer, die Sie interessieren.",
+    "welcome": "Finden Sie Immobilien aus gerichtlichen Versteigerungen und Insolvenzverkäufen in ganz Österreich.",
     "steps": "Schritte der Einrichtung",
     "stepOf": "Schritt {{current}} von {{total}}",
     "stepDone": "{{step}}, erledigt",
     "saveFailed": "Die Einrichtung konnte nicht gespeichert werden.",
     "language": {
       "title": "Sprache",
-      "text": "Wählen Sie die Sprache der App."
+      "text": "In welcher Sprache möchten Sie Edikte nutzen?"
     },
     "providers": {
       "title": "KI-Anbieter",
-      "text": "Edikte prüft, welche KI-Anbieter auf diesem Computer bereitstehen. Analysen sind optional, und Sie können Anbieter später in den Einstellungen einrichten.",
+      "text": "Sie können Gutachten mit KI auswerten. Dieser Schritt ist optional. Sie können einen Anbieter auch später in den Einstellungen verbinden.",
       "detecting": "KI-Anbieter werden gesucht …",
       "detectFailed": "Die Suche nach KI-Anbietern wurde nicht abgeschlossen."
     },
     "sync": {
       "title": "Erste Synchronisierung",
-      "text": "Wählen Sie die Quellen und Bundesländer, aus denen die App Objekte lädt. Sie können das später in den Einstellungen ändern."
+      "text": "Quellen und Bundesländer lassen sich in den Einstellungen ändern."
     }
   }
 }

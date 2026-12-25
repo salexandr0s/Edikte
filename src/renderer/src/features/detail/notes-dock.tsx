@@ -106,7 +106,7 @@ export function NotesDock({ id, caseKey, initialNotes, open, onOpenChange }: Not
   const statusId = `${id}-status`
 
   return (
-    <div className="sticky bottom-0 z-(--edk-z-sticky) mx-auto w-full max-w-7xl px-6">
+    <div className="sticky bottom-0 z-(--edk-z-sticky) mx-auto w-full max-w-7xl px-4 sm:px-6 xl:px-8">
       <Collapsible asChild open={open} onOpenChange={onOpenChange}>
         <section
           id={id}
@@ -114,35 +114,39 @@ export function NotesDock({ id, caseKey, initialNotes, open, onOpenChange }: Not
           className="rounded-t-lg border border-b-0 border-border bg-surface-elevated shadow-md"
           onKeyDown={closeOnEscape}
         >
-          <h2 className="flex">
-            <RadixCollapsible.Trigger
-              ref={toggleRef}
-              aria-labelledby={titleId}
-              aria-describedby={open ? undefined : previewId}
-              className="group flex h-12 min-w-0 flex-1 items-center gap-3 rounded-t-lg px-5 text-left text-sm transition-colors duration-120 hover:bg-surface-hover"
-            >
-              <PencilIcon className="text-fg-muted" />
-              <span id={titleId} className="font-semibold">
-                {t('detail.notes.title')}
-              </span>
-              {!open && (
-                <span id={previewId} className="min-w-0 truncate text-fg-muted">
-                  {firstLine?.trim() ?? t('detail.notes.empty')}
-                </span>
-              )}
-              {/* Screen readers get the status from the live region below. */}
-              <span
-                aria-hidden="true"
-                className={cx(
-                  'ml-auto flex shrink-0 items-center gap-1.5 text-xs',
-                  save.kind === 'failed' ? 'text-danger-text' : 'text-fg-muted',
-                )}
+          <div className="relative flex h-12 min-w-0 items-center gap-3 rounded-t-lg px-5 text-sm transition-colors duration-120 hover:bg-surface-hover">
+            <h2 className="shrink-0">
+              <RadixCollapsible.Trigger
+                ref={toggleRef}
+                aria-describedby={open ? undefined : previewId}
+                className="flex items-center gap-3 rounded-sm font-semibold after:absolute after:inset-0"
               >
-                <SaveStatus state={save} dirty={dirty} brief />
+                <PencilIcon className="text-accent-text" />
+                <span id={titleId}>{t('detail.notes.title')}</span>
+              </RadixCollapsible.Trigger>
+            </h2>
+            {!open && (
+              <span id={previewId} className="min-w-0 truncate text-fg-muted">
+                {firstLine?.trim() ?? t('detail.notes.empty')}
               </span>
-              <ChevronUpIcon className="text-fg-muted transition-transform duration-160 ease-standard group-data-[state=open]:rotate-180" />
-            </RadixCollapsible.Trigger>
-          </h2>
+            )}
+            {/* Screen readers get the status from the live region below. */}
+            <span
+              aria-hidden="true"
+              className={cx(
+                'ml-auto flex shrink-0 items-center gap-1.5 text-xs',
+                save.kind === 'failed' ? 'text-danger-text' : 'text-fg-muted',
+              )}
+            >
+              <SaveStatus state={save} dirty={dirty} brief />
+            </span>
+            <ChevronUpIcon
+              className={cx(
+                'shrink-0 text-fg-muted transition-transform duration-160 ease-standard',
+                open && 'rotate-180',
+              )}
+            />
+          </div>
           <CollapsibleContent>
             <div className="flex flex-col gap-2 px-5 pb-4">
               <label htmlFor={`${id}-field`} className="sr-only">

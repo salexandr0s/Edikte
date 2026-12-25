@@ -1,7 +1,7 @@
 {
   "name": "edikte",
   "productName": "Edikte",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "description": "Desktop app for Austrian court auction listings with Gutachten review and price per m² filters",
   "license": "UNLICENSED",
@@ -64,9 +64,17 @@
     "@anthropic-ai/sdk": "1.3.0",
     "better-sqlite3": "13.0.3",
     "cheerio": "1.2.0",
+    "domutils": "file:packages/cheerio-domutils",
     "drizzle-orm": "0.45.4",
     "leaflet": "1.9.4",
     "unpdf": "1.9.1",
     "zod": "4.6.7"
+  },
+  "overrides": {
+    "cheerio": {
+      "css-what": "8.1.0",
+      "domutils": "4.1.2",
+      "parse5": "8.1.1"
+    }
   }
 }

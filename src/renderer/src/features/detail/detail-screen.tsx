@@ -7,7 +7,7 @@ import { Skeleton } from '../../components/ui/skeleton'
 import { AnalysisCard } from './analysis/analysis-card'
 import { AreaCandidatesCard } from './area-candidates-card'
 import { AuctionFacts } from './auction-facts'
-import { BackToListButton, DetailHeader } from './detail-header'
+import { BackToListButton, DetailHeader, DetailToolbar } from './detail-header'
 import { DocumentsCard } from './documents-card'
 import { EdictLabelsCard } from './edict-labels-card'
 import { KeyFigures } from './key-figures'
@@ -20,11 +20,9 @@ import { useListingDetail } from './use-listing-detail'
 // The screen is at least as tall as the window, so the notes dock sits at the
 // bottom edge on a short page as well.
 const SCREEN = 'flex min-h-full flex-col'
-const PAGE = 'mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-6 py-6'
-// A band is one card across the page or two cards of the same height, so no
-// part of the scroll has a card beside an empty column.
-const OVERVIEW = 'grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6'
-const HALVES = 'grid grid-cols-2 gap-6'
+const PAGE = 'mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 pb-4 sm:px-6 xl:px-8'
+const OVERVIEW = 'grid min-w-0 gap-5 min-[960px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'
+const HALVES = 'grid min-w-0 gap-5 min-[960px]:grid-cols-2'
 
 /**
  * One listing as a stack of bands: title and key figures, then the edict facts
@@ -36,13 +34,16 @@ export function DetailScreen({ id, onBack }: { id: string; onBack: () => void })
   const { t } = useTranslation()
   const { state, reload, retry } = useListingDetail(id)
   const notesDockId = useId()
+  const documentsId = useId()
+  const overviewId = useId()
+  const analysisId = useId()
   const [notesOpen, setNotesOpen] = useState(false)
   const back = onBack
 
   if (state.status !== 'ready') {
     return (
       <div className={PAGE}>
-        <div className="self-start">
+        <div className="self-start pt-3">
           <BackToListButton onBack={back} />
         </div>
         {state.status === 'loading' ? (
@@ -70,8 +71,11 @@ export function DetailScreen({ id, onBack }: { id: string; onBack: () => void })
   return (
     <div className={SCREEN}>
       <div className={PAGE}>
-        <DetailHeader
+        <DetailToolbar
+          overviewId={overviewId}
+          documentsId={documentsId}
           detail={detail}
+          analysisId={analysisId}
           onBack={back}
           notes={{
             dockId: notesDockId,
@@ -79,13 +83,16 @@ export function DetailScreen({ id, onBack }: { id: string; onBack: () => void })
             onToggle: () => setNotesOpen((open) => !open),
           }}
         />
-        <KeyFigures detail={detail} />
+        <div>
+          <DetailHeader id={overviewId} detail={detail} />
+          <KeyFigures detail={detail} />
+        </div>
         <div className={OVERVIEW}>
           <AuctionFacts detail={detail} />
-          <DocumentsCard documents={detail.documents} />
+          <DocumentsCard id={documentsId} documents={detail.documents} />
         </div>
         {detail.insolvency !== null && <InsolvencyCard facts={detail.insolvency} />}
-        <AnalysisCard detail={detail} reload={reload} reloadError={reloadError} />
+        <AnalysisCard id={analysisId} detail={detail} reload={reload} reloadError={reloadError} />
         {detail.kurzgutachten === null ? (
           <AreaCandidatesCard detail={detail} />
         ) : (
@@ -117,18 +124,21 @@ function DetailSkeleton({ label }: { label: string }) {
   return (
     <div role="status" className="flex flex-col gap-6">
       <span className="sr-only">{label}</span>
-      <div aria-hidden="true" className="flex flex-col gap-3">
-        <Skeleton className="h-6 w-48 rounded-full" />
-        <Skeleton className="h-9 w-2/3" />
-        <Skeleton className="h-5 w-1/2" />
-      </div>
-      <div aria-hidden="true" className={`${FRAME} grid grid-cols-4 divide-x divide-border`}>
-        {[0, 1, 2, 3].map((index) => (
-          <div key={index} className="flex flex-col gap-2 px-5 py-4">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="h-7 w-28" />
-          </div>
-        ))}
+      <div aria-hidden="true" className={FRAME}>
+        <div className="flex flex-col gap-2 border-b border-border px-6 py-5">
+          <Skeleton className="h-6 w-48 rounded-full" />
+          <Skeleton className="h-9 w-2/3" />
+          <Skeleton className="h-5 w-1/2" />
+        </div>
+        <div className="grid grid-cols-2 divide-x divide-border md:grid-cols-4">
+          {[0, 1, 2, 3].map((index) => (
+            <div key={index} className="flex flex-col gap-2 px-6 py-4">
+              <Skeleton className="h-4 w-full max-w-24" />
+              <Skeleton className="h-8 w-full max-w-28" />
+              <Skeleton className="h-4 w-full max-w-20" />
+            </div>
+          ))}
+        </div>
       </div>
       <div aria-hidden="true" className={OVERVIEW}>
         <div className={`${FRAME} flex flex-col gap-5 p-6`}>
@@ -136,8 +146,8 @@ function DetailSkeleton({ label }: { label: string }) {
           <div className="grid grid-cols-3 gap-x-6 gap-y-5">
             {[0, 1, 2, 3, 4, 5].map((index) => (
               <div key={index} className="flex flex-col gap-2">
-                <Skeleton className="h-3 w-20" />
-                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-3 w-full max-w-20" />
+                <Skeleton className="h-4 w-full max-w-28" />
               </div>
             ))}
           </div>

@@ -1,5 +1,11 @@
 @import 'tailwindcss';
 
+@custom-variant short {
+  @media (max-height: 680px) {
+    @slot;
+  }
+}
+
 /*
  * Design tokens from ~/.claude/uiux-contract/design_tokens.json
  * (tokens.apple-minimal.v1). Only these values exist as utilities:
@@ -297,6 +303,11 @@
 :root {
   color-scheme: light dark;
   --edk-bg: var(--color-white);
+  --edk-canvas: color-mix(in srgb, var(--color-neutral-100) 72%, var(--color-blue-50));
+  --edk-control: var(--color-neutral-500);
+  --edk-ink: var(--color-blue-800);
+  --edk-wash: var(--color-blue-200);
+  --edk-paper: var(--color-blue-50);
   --edk-bg-muted: var(--color-neutral-50);
   --edk-surface: var(--color-white);
   --edk-surface-elevated: var(--color-white);
@@ -346,11 +357,11 @@
    * or more).
    */
   --edk-accent-subtle: var(--color-blue-100);
-  --edk-accent-subtle-fg: var(--color-blue-700);
+  --edk-accent-subtle-fg: var(--color-blue-800);
   --edk-success-subtle: var(--color-green-100);
-  --edk-success-subtle-fg: var(--color-green-700);
+  --edk-success-subtle-fg: var(--color-green-800);
   --edk-warning-subtle: var(--color-amber-100);
-  --edk-warning-subtle-fg: var(--color-amber-700);
+  --edk-warning-subtle-fg: var(--color-amber-800);
   --edk-danger-subtle: var(--color-red-100);
   --edk-danger-subtle-fg: var(--color-red-700);
 
@@ -370,7 +381,7 @@
    * used as backdrop-blur-(--edk-overlay-blur). The contract has no blur
    * token, so this is the one value the app uses.
    */
-  --edk-overlay-blur: 8px;
+  --edk-overlay-blur: 4px;
   --edk-toast-width: min(360px, 92vw);
 
   --edk-z-dropdown: 50;
@@ -384,6 +395,11 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --edk-bg: var(--color-neutral-1000);
+    --edk-canvas: color-mix(in srgb, var(--color-neutral-1000) 96%, var(--color-blue-900));
+    --edk-control: var(--color-neutral-400);
+    --edk-ink: var(--color-blue-300);
+    --edk-wash: var(--color-blue-900);
+    --edk-paper: var(--edk-accent-soft);
     --edk-bg-muted: var(--color-neutral-900);
     --edk-surface: var(--color-neutral-900);
     --edk-surface-elevated: var(--color-neutral-800);
@@ -419,6 +435,8 @@
 
 @theme inline {
   --color-bg: var(--edk-bg);
+  --color-canvas: var(--edk-canvas);
+  --color-control: var(--edk-control);
   --color-bg-muted: var(--edk-bg-muted);
   --color-surface: var(--edk-surface);
   --color-surface-elevated: var(--edk-surface-elevated);
@@ -467,8 +485,8 @@
 
   body {
     margin: 0;
-    background-color: var(--color-bg);
-    color: var(--color-fg);
+    background-color: var(--edk-canvas);
+    color: var(--edk-fg);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -480,8 +498,14 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-ring);
+    outline: 2px solid var(--edk-ring);
     outline-offset: 2px;
+  }
+
+  button:enabled,
+  label[for]:has(+ button:enabled),
+  label:has(button:enabled) {
+    cursor: pointer;
   }
 
   /* Thin scrollbars; macOS keeps its overlay bars, Windows loses the chunky track. */
@@ -525,11 +549,11 @@
 
 /* Loading placeholder: a soft sweep across a muted block. */
 @utility skeleton {
-  background-color: var(--color-fill-muted);
+  background-color: var(--edk-fill-muted);
   background-image: linear-gradient(
     100deg,
     transparent 30%,
-    color-mix(in srgb, var(--color-surface-elevated) 60%, transparent) 50%,
+    color-mix(in srgb, var(--edk-surface-elevated) 60%, transparent) 50%,
     transparent 70%
   );
   background-size: 200% 100%;

@@ -40,7 +40,7 @@ export function AnalysisQueueStatus({ rows, tracker }: AnalysisActionsProps) {
   }
 
   return (
-    <div className="flex h-8 items-center gap-2 rounded-full bg-accent-soft py-0.5 pr-1 pl-3 text-sm text-accent-text">
+    <div className="flex min-h-8 flex-wrap items-center gap-2 rounded-md bg-accent-soft py-0.5 pr-1 pl-3 text-sm text-accent-text">
       <Spinner className="size-3.5" />
       <span role="status" className="font-medium">
         {t('batch.analysis.queue', {
@@ -51,7 +51,7 @@ export function AnalysisQueueStatus({ rows, tracker }: AnalysisActionsProps) {
       <Button
         variant="ghost"
         size="sm"
-        className="h-6 rounded-full px-2 text-xs text-accent-text hover:bg-accent-subtle"
+        className="min-h-6 rounded-md px-2 text-xs text-accent-text hover:bg-accent-subtle"
         loading={cancelling}
         onClick={() => void cancelAll()}
       >

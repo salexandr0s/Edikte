@@ -196,6 +196,7 @@
       "cancelled": "Abgebrochen"
     },
     "noteOf": "{{source}}: {{note}}",
+    "accessDenied": "Die Website hat den Zugriff verweigert (HTTP 403). Gespeicherte Objekte bleiben erhalten. Versuchen Sie es später erneut.",
     "startFailed": "Die Synchronisierung konnte nicht starten.",
     "cancelFailed": "Die Synchronisierung konnte nicht abgebrochen werden."
   },
@@ -257,6 +258,8 @@
     "tilesFailed": "Die Karte konnte nicht von basemap.at geladen werden.",
     "retryTiles": "Erneut versuchen",
     "showAll": "Alle anzeigen",
+    "expand": "Karte vergrößern",
+    "collapse": "Kartengröße wiederherstellen",
     "zoomIn": "Vergrößern",
     "zoomOut": "Verkleinern",
     "lookingUp_one": "Adressen werden gesucht, noch {{count}}",

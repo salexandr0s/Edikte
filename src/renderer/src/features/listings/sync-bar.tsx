@@ -10,7 +10,7 @@ import { ProgressBar } from '../../components/ui/progress-bar'
 import { cx } from '../../lib/cx'
 import { useFormat } from '../../lib/format'
 import { RUN_VARIANT } from './sync-badge'
-import { summarizeRuns } from './sync-summary'
+import { summarizeRuns, syncFailureKey } from './sync-summary'
 import type { SyncControls } from './use-sync'
 
 interface SyncBarProps {
@@ -31,9 +31,9 @@ export function SyncBar({ sync, sources }: SyncBarProps) {
   const withSource = sources.length > 1
 
   return (
-    <div className="flex min-w-0 items-center gap-4">
+    <div className="flex min-w-0 max-w-full items-center gap-4 max-sm:flex-wrap max-sm:gap-2">
       <SyncAnnouncement status={status} withSource={withSource} />
-      <div className="flex min-w-0 flex-col items-end gap-1.5 text-right">
+      <div className="flex min-w-0 flex-col items-end gap-1.5 text-right max-sm:items-start max-sm:text-left">
         {active ? (
           <RunningSync status={status} withSource={withSource} />
         ) : (
@@ -51,7 +51,7 @@ export function SyncBar({ sync, sources }: SyncBarProps) {
           {status.state === 'cancelling' ? t('sync.cancelling') : t('common.cancel')}
         </Button>
       ) : (
-        <Button size="sm" loading={sync.pending === 'start'} onClick={sync.start}>
+        <Button loading={sync.pending === 'start'} onClick={sync.start}>
           <RefreshIcon />
           {t('sync.now')}
         </Button>
@@ -148,28 +148,32 @@ function LastRuns({ sync, withSource }: { sync: SyncControls; withSource: boolea
 
   return (
     <>
-      <p className="flex flex-wrap items-center justify-end gap-2 text-sm text-fg-muted">
+      <p className="flex flex-wrap items-center justify-end gap-2 text-sm text-fg-muted max-sm:justify-start">
         <span>{t('sync.last', { time: format.timestamp(summary.finishedAt) })}</span>
         <Badge size="sm" variant={RUN_VARIANT[summary.status]}>
           {t(`sync.status.${summary.status}`)}
         </Badge>
       </p>
-      {summary.troubled.map((run) => (
-        <p
-          key={run.id}
-          className={cx(
-            'flex max-w-md items-start gap-1.5 text-left text-xs',
-            run.status === 'failed' ? 'text-danger-text' : 'text-warning-text',
-          )}
-        >
-          <AlertIcon />
-          <span>
-            {withSource
-              ? t('sync.noteOf', { source: t(`edictSource.${run.source}`), note: run.note })
-              : run.note}
-          </span>
-        </p>
-      ))}
+      {summary.troubled.map((run) => {
+        const key = syncFailureKey(run)
+        const note = key === null ? run.note : t(key)
+        return (
+          <p
+            key={run.id}
+            className={cx(
+              'flex max-w-md items-start gap-1.5 text-left text-xs',
+              run.status === 'failed' ? 'text-danger-text' : 'text-warning-text',
+            )}
+          >
+            <AlertIcon />
+            <span>
+              {withSource
+                ? t('sync.noteOf', { source: t(`edictSource.${run.source}`), note })
+                : note}
+            </span>
+          </p>
+        )
+      })}
     </>
   )
 }

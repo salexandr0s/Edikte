@@ -6,7 +6,7 @@ import { queryListings } from '../../../src/main/db/listing-store'
 import { documents } from '../../../src/main/db/schema'
 import { createSyncStore } from '../../../src/main/db/sync-store'
 import type { Bundesland, EdictSource } from '@shared/enums'
-import type { JsonSource } from '../../../src/main/scraper/client'
+import { EdikteClient, type JsonSource } from '../../../src/main/scraper/client'
 import { createInsolvencySite } from '../../../src/main/scraper/insolvency/site'
 import { INSOLVENCY_PARSER_VERSION } from '../../../src/main/scraper/insolvency/parser-version'
 import {
@@ -148,6 +148,49 @@ function row(id: number, publishedAt = '2026-10-01'): ApiRow {
 }
 
 describe('insolvency sync strategy', () => {
+  it('keeps existing offers on a 403 and can update them when access returns', async () => {
+    const db = openDatabase(':memory:')
+    const rows = [row(990001)]
+    const { source } = setup(rows)
+    let refused = false
+    const client = new EdikteClient({
+      appVersion: '1.0.0',
+      minIntervalMs: 0,
+      fetch: async (url) =>
+        refused
+          ? new Response(null, { status: 403 })
+          : Response.json(await source.getJson(url instanceof Request ? url.url : url.toString())),
+    })
+    const sync = () =>
+      runSync({
+        site: createInsolvencySite(client),
+        store: createSyncStore(db),
+        scope: ['wien'],
+        now: () => new Date('2026-11-10T08:00:00Z'),
+      })
+    const offers = () =>
+      queryListings(db, ListingQuerySchema.parse({ sources: ['insolvency_sale'] })).rows
+    try {
+      expect((await sync()).status).toBe('ok')
+      const saved = offers()
+      expect(saved).toHaveLength(1)
+      refused = true
+      expect(await sync()).toMatchObject({
+        status: 'failed',
+        note: 'rate_limited: HTTP 403 from the site',
+        requests: 1,
+        removed: 0,
+      })
+      expect(offers()).toEqual(saved)
+      refused = false
+      rows.push(row(990002))
+      expect((await sync()).status).toBe('ok')
+      expect(offers()).toHaveLength(2)
+    } finally {
+      db.$client.close()
+    }
+  })
+
   it.each(['file URL', 'file list'] as const)(
     'preserves a published report after %s layout drift but accepts a valid empty list',
     async (problem) => {

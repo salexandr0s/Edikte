@@ -17,13 +17,18 @@ export function SourceCheckboxes({ selected, disabled, error, onToggle }: Source
   const id = useId()
   const errorId = error === undefined ? undefined : `${id}-error`
   return (
-    <fieldset aria-describedby={errorId}>
+    <fieldset
+      aria-invalid={error !== undefined || undefined}
+      className="min-w-0 rounded-md aria-invalid:outline-2 aria-invalid:outline-offset-4 aria-invalid:outline-danger-text"
+      aria-describedby={errorId}
+    >
       <Legend className="mb-1.5">{t('settings.data.sources')}</Legend>
       <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
+        <div className="grid gap-2 sm:grid-cols-2">
           {EdictSourceSchema.options.map((source) => (
             <Checkbox
               key={source}
+              className="rounded-md border border-border px-3 py-3 short:py-2 transition-colors hover:border-border-strong has-[[data-state=checked]]:border-accent/50 has-[[data-state=checked]]:bg-accent-soft"
               label={t(`edictSource.${source}`)}
               checked={selected.includes(source)}
               disabled={disabled}

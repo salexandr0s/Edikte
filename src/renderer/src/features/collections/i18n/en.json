@@ -34,6 +34,11 @@
     "analysisStale": "Analysis needs updating",
     "published": "Published {{date}}",
     "auction": "Auction {{date}}",
-    "matches": "Matches: {{names}}"
+    "matches": "Matches: {{names}}",
+    "layout": "Results layout",
+    "cards": "Cards",
+    "compare": "Compare",
+    "noBid": "No minimum bid",
+    "date": "Auction or publication"
   }
 }

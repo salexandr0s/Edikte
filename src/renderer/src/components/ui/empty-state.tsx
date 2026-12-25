@@ -17,12 +17,12 @@ export function EmptyState({ icon, title, description, action, className }: Empt
       {icon !== undefined && (
         <div
           aria-hidden="true"
-          className="mb-2 flex size-12 items-center justify-center rounded-full bg-fill-muted text-fg-muted [&_svg]:size-5"
+          className="mb-2 flex size-12 items-center justify-center rounded-full bg-accent-soft text-accent-text ring-1 ring-accent-subtle [&_svg]:size-6"
         >
           {icon}
         </div>
       )}
-      <p className="text-base font-semibold text-fg">{title}</p>
+      <p className="text-lg font-semibold tracking-tight text-fg">{title}</p>
       {description !== undefined && <p className="max-w-md text-sm text-fg-muted">{description}</p>}
       {action !== undefined && <div className="mt-3">{action}</div>}
     </div>

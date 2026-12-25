@@ -96,7 +96,7 @@ export function Select<T extends string>({
           sideOffset={6}
           collisionPadding={8}
           className={cx(
-            'max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) origin-(--radix-select-content-transform-origin) overflow-hidden rounded-md bg-surface-elevated text-fg shadow-popover',
+            'max-h-(--radix-select-content-available-height) max-w-[90vw] min-w-(--radix-select-trigger-width) origin-(--radix-select-content-transform-origin) overflow-hidden rounded-md bg-surface-elevated text-fg shadow-popover',
             insideDialog ? 'z-(--edk-z-modal)' : 'z-(--edk-z-dropdown)',
             'data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out',
           )}
@@ -118,7 +118,7 @@ export function Select<T extends string>({
                 <RadixSelect.ItemIndicator className="absolute left-2.5 text-accent-text">
                   <CheckIcon className="size-3.5" strokeWidth={2} />
                 </RadixSelect.ItemIndicator>
-                <span className="flex min-w-0 flex-col">
+                <span className="flex min-w-0 flex-col wrap-anywhere">
                   <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
                   {option.description !== undefined && (
                     <span className="text-xs font-normal text-fg-muted">{option.description}</span>

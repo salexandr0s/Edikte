@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ListingPage, ListingQuery } from '@shared/domain'
 import type { AppErrorCode } from '@shared/errors'
 import { errorCode, invoke } from '../../lib/bridge'
 import { useBridgeEvent } from '../../lib/use-bridge-event'
-import { onlyTypedFieldsChanged } from './query-helpers'
+import { onlyTypedFieldsChanged, reuseListingRows } from './query-helpers'
 
 /** Typing in the search field or a number filter waits this long before the list is queried. */
 const TYPING_DELAY_MS = 300
@@ -63,7 +63,13 @@ export function useListingPage(query: ListingQuery, active: boolean): ListingPag
       invoke('listings:query', query).then(
         (result) => {
           if (ignore) return
-          setAnswer({ page: result, request, criteria })
+          setAnswer((previousAnswer) => ({
+            page: previousAnswer
+              ? { ...result, rows: reuseListingRows(previousAnswer.page.rows, result.rows) }
+              : result,
+            request,
+            criteria,
+          }))
           setFailure(null)
         },
         (failure: unknown) => {
@@ -78,7 +84,8 @@ export function useListingPage(query: ListingQuery, active: boolean): ListingPag
     }
   }, [criteria])
 
-  const reload = () => setRefreshes((count) => count + 1)
+  const reload = useCallback(() => setRefreshes((count) => count + 1), [])
+  const requestsSent = useCallback(() => sent.current, [])
   useBridgeEvent('listings:changed', reload, active)
 
   const error = failure?.criteria === criteria ? failure.code : null
@@ -87,7 +94,7 @@ export function useListingPage(query: ListingQuery, active: boolean): ListingPag
   return {
     page: answer?.page ?? null,
     pageRequest: answer?.request ?? 0,
-    requestsSent: () => sent.current,
+    requestsSent,
     error,
     loading: active && !settled && error === null,
     settled,

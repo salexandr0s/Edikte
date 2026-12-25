@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { ListIcon } from '../../components/ui/icons'
 import { Card } from '../../components/ui/card'
 import {
   Collapsible,
@@ -21,10 +22,9 @@ export function EdictLabelsCard({ labels }: { labels: Readonly<Record<string, st
     <Collapsible>
       {/* The space under the title belongs to the folded part, so the folded card has none. */}
       <Card
+        icon={<ListIcon />}
         title={t('detail.labels.title')}
-        actions={
-          <CollapsibleTrigger className="-mr-2.5">{t('detail.labels.show')}</CollapsibleTrigger>
-        }
+        actions={<CollapsibleTrigger>{t('detail.labels.show')}</CollapsibleTrigger>}
         className="[&>header]:mb-0 [&>header]:items-center"
       >
         <CollapsibleContent>

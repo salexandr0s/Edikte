@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 import { cx } from '../../lib/cx'
 
-// The window is at least 960 px wide, so the counts need no fallback for narrow screens.
+// Keep long addresses and legal terms readable at compact widths.
 const COLUMNS = {
   1: 'grid-cols-1',
   2: 'grid-cols-2',
-  3: 'grid-cols-3',
-  4: 'grid-cols-4',
+  3: 'grid-cols-2 md:grid-cols-3',
+  4: 'grid-cols-2 md:grid-cols-4',
 } as const
 
 const WIDE_COLUMNS = {
@@ -29,7 +29,7 @@ export function FactList({ columns = 2, wideColumns, className, children }: Fact
   return (
     <dl
       className={cx(
-        'grid gap-x-6 gap-y-5',
+        'grid gap-x-4 gap-y-4 xl:gap-x-6',
         COLUMNS[columns],
         wideColumns !== undefined && WIDE_COLUMNS[wideColumns],
         className,
@@ -55,7 +55,7 @@ interface FactProps {
 export function Fact({ label, lang, className, children }: FactProps) {
   return (
     <div className={cx('row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-y-1', className)}>
-      <dt className="self-end text-xs font-medium text-fg-muted">{label}</dt>
+      <dt className="self-end text-xs font-medium wrap-anywhere text-fg-muted">{label}</dt>
       <dd lang={lang} className="text-sm wrap-break-word text-fg">
         {children}
       </dd>
@@ -74,7 +74,7 @@ export function GermanQuote({ text, className }: { text: string; className?: str
     <blockquote
       lang="de"
       className={cx(
-        'border-l-2 border-border-strong pl-3 text-xs leading-relaxed wrap-break-word text-fg-muted',
+        'rounded-r-sm border-l-2 border-accent-subtle bg-bg-muted px-3 py-2 text-xs leading-relaxed wrap-break-word text-fg-muted',
         className,
       )}
     >

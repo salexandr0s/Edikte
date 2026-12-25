@@ -74,7 +74,7 @@ export function SavedFilters({ query, onApply }: SavedFiltersProps) {
       {/* Not modal: a dialog opened from an item then gets focus without a fight. */}
       <Menu modal={false}>
         <MenuTrigger asChild>
-          <Button ref={menuButton} variant="outline" size="sm" className="group">
+          <Button ref={menuButton} variant="outline" className="group max-lg:px-3">
             <BookmarkIcon className="text-fg-muted" />
             {t('filters.saved.menu')}
             <ChevronDownIcon className="size-3.5 text-fg-muted transition-transform duration-160 ease-standard group-data-[state=open]:rotate-180" />

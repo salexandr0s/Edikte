@@ -1,14 +1,15 @@
 import { useTranslation } from 'react-i18next'
 import type { ProviderStatus } from '@shared/providers'
 import { Button } from '../../../components/ui/button'
-import { AlertIcon } from '../../../components/ui/icons'
+import { AlertIcon, ChevronDownIcon } from '../../../components/ui/icons'
 import { invoke } from '../../../lib/bridge'
 import { ApiKeyActions } from './api-key-actions'
 import { CliActions } from './cli-actions'
 import { ModelPicker } from './model-picker'
 import { OauthActions } from './oauth-actions'
 import { ProviderDetails } from './provider-details'
-import { ProviderHeading } from './provider-heading'
+import { ProviderLogo } from './provider-logo'
+import { ProviderHeading, ProviderStateBadge } from './provider-heading'
 import { isApiKeyProvider, isCliProvider, type ProviderUpdate } from './provider-logic'
 import { useProviderAction, type ProviderAction } from './use-provider-action'
 
@@ -58,14 +59,33 @@ export function ProviderRow({ status, apply }: RowProps) {
   )
 }
 
-/** A provider in the first-run list: state, account and "Use for analysis". */
+/** Always show how an available provider works before asking someone to use it.
+ * Disconnected providers can be explored in place without crowding the list. */
 export function ProviderSummary({ status, apply }: RowProps) {
   const { t } = useTranslation()
   const action = useProviderAction(apply)
+  if (status.state !== 'ready' && !status.selected) {
+    return (
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-3 rounded-sm hover:text-accent-text">
+          <ProviderLogo provider={status.id} className="short:size-8" />
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <span className="font-semibold">{t(`providerName.${status.id}`)}</span>
+            <ProviderStateBadge status={status} />
+          </span>
+          <ChevronDownIcon className="shrink-0 text-fg-muted group-open:rotate-180" />
+        </summary>
+        <div className="flex flex-col gap-2 pt-2 pl-13 short:pl-11">
+          <p className="text-sm text-fg-muted">{t(`providers.description.${status.id}`)}</p>
+          <ProviderDetails status={status} compact />
+        </div>
+      </details>
+    )
+  }
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <ProviderHeading status={status} />
+    <div className="flex flex-col gap-2 short:gap-1">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <ProviderHeading status={status} compact />
         <SelectionControl status={status} action={action} />
       </div>
       <ProviderDetails status={status} compact />

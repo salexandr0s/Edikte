@@ -15,7 +15,7 @@ export interface ResultSource {
  * Two result sections side by side. Rows inside a section use the same halves,
  * so the right-hand parts line up down the card.
  */
-export const HALVES = 'grid grid-cols-2 gap-x-10'
+export const HALVES = 'grid gap-5 md:grid-cols-2 lg:gap-x-8'
 
 /**
  * A titled part of the result. Beside other sections, the title and the body
@@ -28,7 +28,7 @@ export function ResultSection({ title, children }: { title: ReactNode; children:
       aria-labelledby={id}
       className="row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid gap-y-3"
     >
-      <h3 id={id} className="text-base font-semibold">
+      <h3 id={id} className="text-base font-semibold tracking-tight">
         {title}
       </h3>
       <div className="flex min-w-0 flex-col gap-3">{children}</div>

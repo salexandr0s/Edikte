@@ -45,13 +45,13 @@ export function ProvidersStep({ providers }: { providers: ProvidersState }) {
         </div>
       )}
       {providers.list !== null && (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col divide-y divide-border">
           {providers.list.map((status) => (
             <li
               key={status.id}
               className={cx(
-                'rounded-md border p-4 transition-colors duration-160',
-                status.selected ? 'border-accent-subtle bg-accent-soft' : 'border-border',
+                'py-2.5 first:pt-0 last:pb-0 short:py-1.5',
+                status.selected && 'text-accent-text',
               )}
             >
               <ProviderSummary status={status} apply={providers.apply} />

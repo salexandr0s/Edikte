@@ -20,6 +20,8 @@ export interface Formatters {
   localTime(value: string): string | null
   /** An ISO timestamp written by the app. */
   timestamp(value: string): string
+  /** Calendar tile for a digest, in the same time zone as its timestamp. */
+  calendarDate(value: string): { day: string; month: string } | null
   fileSize(kb: number): string
 }
 
@@ -56,6 +58,7 @@ export function createFormatters(language: UiLanguage): Formatters {
     timeZone: 'UTC',
   })
   const siteTime = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone: 'UTC' })
+  const month = new Intl.DateTimeFormat(locale, { month: 'short' })
   const appTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
 
   return {
@@ -70,6 +73,12 @@ export function createFormatters(language: UiLanguage): Formatters {
     timestamp: (value) => {
       const date = new Date(value)
       return Number.isNaN(date.getTime()) ? value : appTime.format(date)
+    },
+    calendarDate: (value) => {
+      const date = new Date(value)
+      return Number.isNaN(date.getTime())
+        ? null
+        : { day: number(date.getDate()), month: month.format(date) }
     },
     fileSize: (kb) => (kb < 1024 ? `${number(kb)}${NBSP}KB` : `${number(kb / 1024, 1)}${NBSP}MB`),
   }

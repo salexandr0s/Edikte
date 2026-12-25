@@ -9,7 +9,13 @@ import type {
 import { Button } from '../../components/ui/button'
 import { Card } from '../../components/ui/card'
 import { EmptyState } from '../../components/ui/empty-state'
-import { AlertCircleIcon, BellIcon, RefreshIcon } from '../../components/ui/icons'
+import {
+  AlertCircleIcon,
+  BellIcon,
+  CheckIcon,
+  MonitorIcon,
+  RefreshIcon,
+} from '../../components/ui/icons'
 import { Page, PageHeader } from '../../components/ui/page'
 import { SegmentedControl } from '../../components/ui/segmented-control'
 import { Spinner } from '../../components/ui/spinner'
@@ -132,13 +138,14 @@ export function NotificationsScreen() {
             disabled={page === null || page.unreadCount === 0}
             onClick={() => void markAll()}
           >
+            <CheckIcon />
             {t('notifications.markAllRead')}
           </Button>
         }
       />
-      <div className="grid items-start gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 min-[960px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="min-w-0 rounded-lg border border-border bg-surface shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3 sm:px-5 sm:py-4">
             <SegmentedControl
               aria-label={t('notifications.filter')}
               value={mode}
@@ -146,12 +153,27 @@ export function NotificationsScreen() {
               size="sm"
               segments={[
                 { value: 'all', label: t('notifications.all') },
-                { value: 'unread', label: t('notifications.unread') },
+                {
+                  value: 'unread',
+                  label: (
+                    <>
+                      {t('notifications.unread')}
+                      {page && page.unreadCount > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="text-xs font-semibold tabular-nums text-accent-text"
+                        >
+                          {page.unreadCount}
+                        </span>
+                      )}
+                    </>
+                  ),
+                },
               ]}
             />
             <Button variant="ghost" size="sm" loading={loading} onClick={reload}>
               <RefreshIcon />
-              {t('notifications.refresh')}
+              <span className="max-sm:sr-only">{t('notifications.refresh')}</span>
             </Button>
           </div>
           {failure !== null && (
@@ -191,7 +213,7 @@ export function NotificationsScreen() {
             />
           ) : (
             <div className="flex flex-col p-2" aria-busy={loading}>
-              <ul className="divide-y divide-border">
+              <ul className="flex flex-col gap-1.5">
                 {page.items.map((notification) => (
                   <li key={notification.id}>
                     <NotificationPreview notification={notification} onOpen={open} />
@@ -255,10 +277,14 @@ function DesktopDelivery() {
     }
   }
   return (
-    <Card title={t('notifications.delivery.title')} description={t('notifications.delivery.help')}>
+    <Card
+      icon={<MonitorIcon />}
+      title={t('notifications.delivery.title')}
+      description={t('notifications.delivery.help')}
+    >
       <div className="flex flex-col gap-2 text-sm">
         {status !== null && (
-          <p>
+          <p className="rounded-md bg-fill-muted p-3 text-sm">
             {!status.supported
               ? t('notifications.delivery.unsupported')
               : t(`notifications.delivery.${status.lastStatus}`)}
@@ -283,7 +309,7 @@ function DesktopDelivery() {
         <Button
           variant="outline"
           size="sm"
-          className="mt-2 self-start"
+          className="mt-2"
           loading={testing}
           disabled={status !== null && !status.supported}
           onClick={() => void test()}

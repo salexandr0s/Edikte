@@ -6,7 +6,7 @@ import type { AppErrorCode } from '@shared/errors'
 import { useAnalysisGate } from '../../../components/analysis-gate'
 import { Button } from '../../../components/ui/button'
 import { Card } from '../../../components/ui/card'
-import { RefreshIcon } from '../../../components/ui/icons'
+import { RefreshIcon, SparklesIcon } from '../../../components/ui/icons'
 import { useBridgeEvent } from '../../../lib/use-bridge-event'
 import { analysisView, isPending, type AnalysisView } from '../detail-helpers'
 import { AnalysisHistory, OlderRunNotice, useAnalysisHistory } from './analysis-history'
@@ -14,6 +14,7 @@ import { AnalysisResult, StaleAnalysisNotice } from './analysis-result'
 import { EndedAnalysis, NoAnalysis, PendingAnalysis, StoppedAnalysis } from './analysis-states'
 
 interface AnalysisCardProps {
+  id: string
   detail: ListingDetail
   /** Loads the listing again, e.g. when a run has ended. */
   reload: () => void
@@ -25,7 +26,7 @@ interface AnalysisCardProps {
  * The latest analysis with live progress, earlier runs, and the way to start
  * one. Every start goes through the analysis gate, never analysis:start.
  */
-export function AnalysisCard({ detail, reload, reloadError }: AnalysisCardProps) {
+export function AnalysisCard({ id, detail, reload, reloadError }: AnalysisCardProps) {
   const { t } = useTranslation()
   const { requestAnalysis } = useAnalysisGate()
   const [progress, setProgress] = useState<AnalysisProgress | null>(null)
@@ -67,6 +68,9 @@ export function AnalysisCard({ detail, reload, reloadError }: AnalysisCardProps)
 
   return (
     <Card
+      id={id}
+      icon={<SparklesIcon />}
+      className="scroll-mt-5 min-[60rem]:scroll-mt-16 wrap-anywhere [&>header]:items-center"
       title={t('analysis.title')}
       actions={
         view.kind === 'done' && canAnalyze ? (

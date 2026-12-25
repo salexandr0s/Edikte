@@ -31,15 +31,15 @@ Die App ist für den privaten Gebrauch gedacht. Sie ist kein Angebot des Bundesm
 
 ### Funktionen
 
-- **Übersicht:** Die Startseite zeigt Treffer aus allen gespeicherten Suchen oder einer gewählten Suche: neue Objekte der letzten sieben Tage, Versteigerungen der nächsten 14 Tage, gemerkte Objekte, Benachrichtigungen und den Stand der Datenquellen. Mehrfach passende Objekte zählen in der Gesamtzahl nur einmal.
+- **Übersicht:** Die Startseite zeigt Treffer aus allen gespeicherten Suchen oder einer gewählten Suche: neue Objekte der letzten sieben Tage, Versteigerungen der nächsten 14 Tage, gemerkte Objekte, Benachrichtigungen und den Stand der Datenquellen. Mehrfach passende Objekte zählen in der Gesamtzahl nur einmal. Öffnen Sie die Treffer und wählen Sie „Vergleichen“, um Schätzwerte, geringste Gebote und die jeweiligen Preise pro m² in einer Tabelle zu sehen.
 - **Benachrichtigungen:** Gespeicherte Suchen können nach jedem Datenabgleich, täglich oder wöchentlich über neu entdeckte Objekte informieren. Uhrzeit und Wochentag richten sich nach Wiener Zeit. Die erste Übernahme vorhandener Objekte bleibt still; spätere Änderungen oder neu ausgestellte Edikte desselben Objekts lösen keine neue Meldung aus. Meldungen bleiben mit ihren ursprünglichen Treffern in der App; Desktop-Mitteilungen sind je Suche wählbar. Die App muss laufen und holt versäumte Zusammenfassungen nach dem erneuten Öffnen und Datenabgleich nach.
 - **Liste:** Die App lädt die Objekte der gewählten Quellen und Bundesländer, alle sechs Stunden, solange sie geöffnet ist, oder auf Knopfdruck. Beide Quellen sind standardmäßig aktiv und lassen sich in den Einstellungen wählen. Die Quellenwahl über der Liste zeigt alle Objekte, Versteigerungen oder Insolvenzverkäufe. Jede Zeile zeigt Schätzwert, Fläche und Preis pro m², bei Versteigerungen auch das geringste Gebot und den Termin. Insolvenzverkäufe zeigen ihr Veröffentlichungsdatum; sie haben keinen Versteigerungstermin.
 - **Filter:** Suche nach Titel, Straße, Gericht oder Aktenzeichen; Preis, Preis pro m², Fläche, Bundesland, Bezirk, Objektart, Status, Versteigerungstermin und Risikostufe. Für Versteigerungen rechnen Preis und Preis pro m² wahlweise mit dem Schätzwert oder dem geringsten Gebot. Für Insolvenzverkäufe gilt immer der Wert aus der Bekanntmachung, in der App als Schätzwert bezeichnet. Filter lassen sich speichern.
-- **Karte:** Die Liegenschaften als Preismarken auf der Karte von basemap.at. Die Adressen sucht die App bei Nominatim (OpenStreetMap).
+- **Karte:** Die Liegenschaften als Preismarken auf der Karte von basemap.at. Die Adressen sucht die App bei Nominatim (OpenStreetMap). Mit „Karte vergrößern“ blenden Sie die Werkzeugleiste aus. Die Esc-Taste schließt zuerst eine offene Objektvorschau und stellt dann die ursprüngliche Kartengröße wieder her.
 - **Gutachten:** Die App lädt das Gutachten einer Liegenschaft auf Wunsch herunter und liest den Text aus. Fehlende Flächenangaben ergänzt sie aus den Gutachten.
 - **KI-Analyse:** Zusammenfassung, Flächen, Verkehrswert mit Stichtag, Zimmer, Stockwerk, Zustand und Heizung, Eigentumsanteil, Mietverhältnis, Lasten, Rückstände, Mängel und Risiken. Bei Insolvenzverkäufen führt die Analyse die im Gutachten genannten Lasten auf und setzt keine Löschung voraus. Zu jeder Angabe gehören, soweit das Gutachten sie hergibt, die Seite und ein Zitat. Die Analyse wird mit der Bekanntmachung abgeglichen, etwa Fläche gegen Objektgröße und Verkehrswert gegen Schätzwert. Auf Wunsch analysiert die App alle gefilterten Liegenschaften auf einmal.
 - **Veraltete Ergebnisse:** Passt eine Analyse nicht mehr zum aktuellen Gutachten oder lässt sich die Zuordnung nicht belegen, bleibt sie als veraltet sichtbar. Ihre Werte fließen nicht in Filter, Risikobadges oder den Preis pro m² ein. Eine neue KI-Analyse starten Sie selbst. „Fehlende Flächen ergänzen“ kann gespeicherte Gutachten erneut lokal lesen.
-- **Merken und ausblenden:** Liegenschaften lassen sich mit einem Stern markieren oder aus der Liste ausblenden. Objekte mit einem Stern oder Notizen bleiben in der Liste, wenn sie nicht mehr online sind.
+- **Merken und ausblenden:** Sie können Objekte auf den Kacheln oder in der Tabelle mit einem Stern markieren. „Nur gemerkte“ grenzt die Liste auf diese Objekte ein. Einzelne Objekte können Sie ausblenden. Objekte mit einem Stern oder Notizen bleiben in der Liste, wenn sie nicht mehr online sind.
 - **Zwei Sprachen, zwei Farbschemata:** Deutsch und Englisch; hell oder dunkel nach der Systemeinstellung.
 
 <table>
@@ -55,7 +55,7 @@ Die App ist für den privaten Gebrauch gedacht. Sie ist kein Angebot des Bundesm
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/filters-de-light.png" alt="Filterdialog mit Suche, Preisbasis, Preis, Preis pro m², Fläche und Bundesländern">
+      <img src="docs/screenshots/filters-de-light.png" alt="Filterdialog mit Bereichsnavigation, Suche, Preisgrundlage und Feldern für Preis, Preis pro m² und Fläche">
       <sub><b>Filter:</b> Änderungen wirken sofort auf die Liste.</sub>
     </td>
     <td width="50%" valign="top">
@@ -195,15 +195,15 @@ The app is meant for personal use. It is not a service of the Austrian Federal M
 
 ### Features
 
-- **Dashboard:** The opening screen combines all saved searches or one selected search: new properties from the past seven days, auctions in the next 14 days, starred properties, notifications, and source freshness. Properties matching several searches count once in the combined total.
+- **Dashboard:** The opening screen combines all saved searches or one selected search: new properties from the past seven days, auctions in the next 14 days, starred properties, notifications, and source freshness. Properties matching several searches count once in the combined total. Open the results and choose **Compare** to see appraised values, minimum bids and their respective prices per m² in a table.
 - **Notifications:** Saved searches can report newly discovered properties after each sync, daily, or weekly. Delivery times and weekdays follow Vienna time. The initial import is silent; later changes and reissued notices for the same property do not trigger a new-listing alert. Digests keep their original results in the app, with optional desktop notifications per search. The app must be running; reopening and syncing catches up missed digests.
 - **List:** The app loads the listings of the chosen sources and Bundesländer, every six hours while it is open or when you press Sync. Both sources are enabled by default and can be chosen in Settings. The source switch above the list shows all listings, auctions or insolvency sales. Each row shows the appraised value (Schätzwert), area and price per m²; auctions also show the minimum bid (geringstes Gebot) and date. Insolvency sales show their publication date and have no auction date.
 - **Filters:** Search by title, street, court or case number; price, price per m², area, Bundesland, district, property type, status, auction date and risk level. For auctions, price and price per m² use either the appraised value or the minimum bid. For insolvency sales, they always use the value from the notice, labelled appraised value in the app. Filters can be saved.
-- **Map:** The properties as price markers on the basemap.at map. The app looks up the addresses at Nominatim (OpenStreetMap).
+- **Map:** The properties as price markers on the basemap.at map. The app looks up the addresses at Nominatim (OpenStreetMap). Choose **Expand map** to hide the toolbar. Escape closes an open preview first. Press Escape again to restore the map size.
 - **Appraisal reports:** The app downloads the report of a property when you ask for it and extracts the text. Where a listing states no area, it takes the area from the report.
 - **AI analysis:** Summary, areas, market value (Verkehrswert) with valuation date, rooms, floor, condition and heating, ownership share, tenancy, encumbrances, arrears, defects and risks. For insolvency sales, the analysis lists the encumbrances named in the report without assuming that they are deleted. Each value comes with the page and a quote from the report, where the report provides them. The analysis is checked against the notice, for example area against the listed size and market value against the appraised value. You can also analyse every filtered property at once.
 - **Outdated results:** An analysis that no longer matches the current report, or whose match cannot be verified, stays visible as outdated. Its values do not feed filters, risk badges or price per m². You choose when to start another AI analysis. “Fill missing areas” can read saved reports again locally.
-- **Star and hide:** Properties can be starred or hidden from the list. Listings with a star or notes remain in the list after they leave the site.
+- **Star and hide:** Star a property on its card or in the table. Use **Starred only** to show your picks within the current results. You can also hide individual listings. Listings with a star or notes remain in the list after they leave the site.
 - **Two languages, two colour schemes:** German and English; light or dark following the system setting.
 
 <table>
@@ -219,7 +219,7 @@ The app is meant for personal use. It is not a service of the Austrian Federal M
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/filters-en-light.png" alt="Filter dialog with search, price basis, price, price per m², area and Bundesländer">
+      <img src="docs/screenshots/filters-en-light.png" alt="Filters with section navigation, search, price basis, price range, maximum price per m² and area">
       <sub><b>Filters:</b> changes apply to the list at once.</sub>
     </td>
     <td width="50%" valign="top">

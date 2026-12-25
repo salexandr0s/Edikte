@@ -8,7 +8,7 @@ import { AlertCircleIcon } from './icons'
  * is being typed in is always obvious.
  */
 const CONTROL =
-  'w-full min-w-0 border border-border bg-surface text-fg shadow-xs transition-[border-color,box-shadow,background-color] duration-120 placeholder:text-fg-muted/70 hover:border-border-strong focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring-soft disabled:cursor-not-allowed disabled:opacity-55 aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/20'
+  'w-full min-w-0 border border-border bg-surface text-fg shadow-xs transition-[border-color,box-shadow,background-color] duration-120 placeholder:text-fg-muted hover:border-border-strong focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring-soft disabled:cursor-not-allowed disabled:opacity-55 aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/20'
 
 const INPUT_SIZES = {
   sm: 'h-8 rounded-sm px-3 text-sm',

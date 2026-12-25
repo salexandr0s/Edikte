@@ -9,9 +9,17 @@ import {
 } from '@shared/domain'
 import type { AppErrorCode } from '@shared/errors'
 import { AnalysisGateProvider } from './components/analysis-gate'
+import { PropertyDrawingDefinitions } from './components/ui/architecture'
 import { Badge } from './components/ui/badge'
 import { Button } from './components/ui/button'
-import { GavelIcon, GlobeIcon, HomeIcon, ListIcon, SettingsIcon } from './components/ui/icons'
+import {
+  AlertCircleIcon,
+  BuildingsIcon,
+  CourtIcon,
+  GlobeIcon,
+  GridIcon,
+  SettingsIcon,
+} from './components/ui/icons'
 import { Select } from './components/ui/select'
 import { ToastProvider, useToast } from './components/ui/toast'
 import { DetailScreen } from './features/detail/detail-screen'
@@ -42,7 +50,10 @@ export function App({ info, initialSettings }: AppProps) {
     { screen: 'collection' }
   > | null>(null)
   const navigate = useCallback((next: View) => {
+    // Keep the collection alive for Back from a property. Leaving the
+    // collection entirely can release hundreds of cards and their handlers.
     if (next.screen === 'collection') setCollectionView(next)
+    else if (next.screen !== 'detail') setCollectionView(null)
     setView((current) => {
       if (next.screen !== 'detail' || next.origin !== undefined) return next
       const origin =
@@ -92,6 +103,7 @@ export function App({ info, initialSettings }: AppProps) {
 
   return (
     <AppContext.Provider value={context}>
+      <PropertyDrawingDefinitions />
       <ToastProvider>
         <Tooltip.Provider delayDuration={300}>
           <AnalysisGateProvider>
@@ -215,70 +227,76 @@ function Shell({
       >
         {t('shell.skipToContent')}
       </a>
-      <header className="flex h-14 shrink-0 items-center gap-5 border-b border-border bg-surface px-6">
-        <div className="flex items-center gap-2.5 border-r border-border pr-5">
-          <span
-            aria-hidden="true"
-            className="flex size-8 items-center justify-center rounded-md bg-accent-fill text-white shadow-raised"
-          >
-            <GavelIcon className="size-4" />
-          </span>
-          <span className="text-base font-semibold tracking-tight">{t('app.name')}</span>
-        </div>
-        {!firstRun && (
-          <nav aria-label={t('nav.label')} className="flex h-full items-center gap-1">
-            <NavItem
-              active={section === 'dashboard'}
-              icon={<HomeIcon />}
-              onClick={() => navigate({ screen: 'dashboard' })}
+      <header className="shrink-0 border-b border-border bg-surface">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:gap-5 sm:px-6 xl:px-8">
+          <div className="flex shrink-0 items-center gap-2 sm:mr-2">
+            <span
+              aria-hidden="true"
+              className="flex size-8 items-center justify-center rounded-md bg-accent-fill text-white shadow-raised"
             >
-              {t('nav.dashboard')}
-            </NavItem>
-            <NavItem
-              active={section === 'listings'}
-              icon={<ListIcon />}
-              onClick={() => navigate({ screen: 'listings' })}
-            >
-              {t('nav.listings')}
-            </NavItem>
-            <NavItem
-              active={section === 'settings'}
-              icon={<SettingsIcon />}
-              onClick={() => navigate({ screen: 'settings' })}
-            >
-              {t('nav.settings')}
-            </NavItem>
-          </nav>
-        )}
-        {usingMockBridge && <Badge variant="warning">{t('shell.sampleData')}</Badge>}
-        <div className="ml-auto flex items-center gap-2">
-          {/*
-           * During setup the picker is the one control a reader of the other
-           * language needs at once. Afterwards the language lives in Settings.
-           */}
-          {firstRun ? (
-            <>
-              <label htmlFor="language" className="sr-only">
-                {t('language.label')}
-              </label>
-              <Select
-                id="language"
-                size="sm"
-                align="end"
-                className="w-auto"
-                leading={<GlobeIcon />}
-                value={settings.language}
-                disabled={savingLanguage}
-                onValueChange={(value) => void selectLanguage(value)}
-                options={LanguageSettingSchema.options.map((option) => ({
-                  value: option,
-                  label: t(`language.${option}`),
-                }))}
-              />
-            </>
-          ) : (
-            <NotificationBell />
+              <CourtIcon className="size-5" />
+            </span>
+            <span className="text-xl font-semibold tracking-tight">{t('app.name')}</span>
+          </div>
+          {!firstRun && (
+            <nav aria-label={t('nav.label')} className="flex h-full items-center gap-1">
+              <NavItem
+                active={section === 'dashboard'}
+                icon={<GridIcon />}
+                onClick={() => navigate({ screen: 'dashboard' })}
+              >
+                {t('nav.dashboard')}
+              </NavItem>
+              <NavItem
+                active={section === 'listings'}
+                icon={<BuildingsIcon />}
+                onClick={() => navigate({ screen: 'listings' })}
+              >
+                {t('nav.listings')}
+              </NavItem>
+              <NavItem
+                active={section === 'settings'}
+                icon={<SettingsIcon />}
+                onClick={() => navigate({ screen: 'settings' })}
+              >
+                {t('nav.settings')}
+              </NavItem>
+            </nav>
           )}
+          <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
+            {usingMockBridge && (
+              <Badge className="max-sm:hidden" variant="outline">
+                {t('shell.sampleData')}
+              </Badge>
+            )}
+            {/*
+             * During setup the picker is the one control a reader of the other
+             * language needs at once. Afterwards the language lives in Settings.
+             */}
+            {firstRun ? (
+              <>
+                <label htmlFor="language" className="sr-only">
+                  {t('language.label')}
+                </label>
+                <Select
+                  id="language"
+                  size="sm"
+                  align="end"
+                  className="w-auto"
+                  leading={<GlobeIcon />}
+                  value={settings.language}
+                  disabled={savingLanguage}
+                  onValueChange={(value) => void selectLanguage(value)}
+                  options={LanguageSettingSchema.options.map((option) => ({
+                    value: option,
+                    label: t(`language.${option}`),
+                  }))}
+                />
+              </>
+            ) : (
+              <NotificationBell active={section === 'notifications'} />
+            )}
+          </div>
         </div>
       </header>
 
@@ -288,7 +306,7 @@ function Shell({
             ref={listingsRef}
             inert={view.screen !== 'listings'}
             className={cx(
-              'absolute inset-0 isolate overflow-auto bg-bg-muted/50 [container-type:size]',
+              'absolute inset-0 isolate overflow-auto bg-canvas [container-type:size]',
               view.screen !== 'listings' && 'invisible',
             )}
           >
@@ -300,7 +318,7 @@ function Shell({
             ref={dashboardRef}
             inert={view.screen !== 'dashboard'}
             className={cx(
-              'absolute inset-0 isolate overflow-auto bg-bg-muted/50',
+              'absolute inset-0 isolate overflow-auto bg-canvas',
               view.screen !== 'dashboard' && 'invisible',
             )}
           >
@@ -312,7 +330,7 @@ function Shell({
             ref={collectionRef}
             inert={view.screen !== 'collection'}
             className={cx(
-              'absolute inset-0 isolate overflow-auto bg-bg-muted/50',
+              'absolute inset-0 isolate overflow-auto bg-canvas',
               view.screen !== 'collection' && 'invisible',
             )}
           >
@@ -323,7 +341,11 @@ function Shell({
           </div>
         )}
         {['detail', 'settings', 'firstRun', 'notifications'].includes(view.screen) && (
-          <div ref={screenRef} className="absolute inset-0 isolate overflow-auto bg-bg-muted/50">
+          <div
+            ref={screenRef}
+            data-scroll-viewport
+            className="absolute inset-0 isolate overflow-auto bg-canvas"
+          >
             {view.screen === 'detail' && (
               <DetailScreen key={view.id} id={view.id} onBack={backFromDetail} />
             )}
@@ -382,17 +404,18 @@ function NavItem({
   return (
     <button
       type="button"
+      title={typeof children === 'string' ? children : undefined}
       aria-current={active ? 'page' : undefined}
       onClick={onClick}
       className={cx(
-        'relative inline-flex h-9 items-center gap-2 rounded-sm px-3 text-sm font-medium transition-colors duration-120 select-none',
+        'relative inline-flex h-10 items-center gap-2 rounded-md px-2 text-sm font-medium transition-colors duration-120 select-none hover:bg-fill-muted active:bg-fill-muted-hover sm:px-3',
         active
-          ? 'bg-accent-soft text-accent-text'
-          : 'text-fg-muted hover:bg-fill-muted hover:text-fg',
+          ? 'text-accent-text after:absolute after:inset-x-2 after:-bottom-2 after:h-0.5 after:bg-accent-fill'
+          : 'text-fg-muted hover:text-fg',
       )}
     >
       {icon}
-      {children}
+      <span className="max-md:sr-only">{children}</span>
     </button>
   )
 }
@@ -404,7 +427,8 @@ export function StartupError({ code }: { code: AppErrorCode }) {
       role="alert"
       className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center"
     >
-      <h1 className="text-xl font-semibold">{t('startup.failed')}</h1>
+      <AlertCircleIcon className="mb-2 size-10 text-danger-text" />
+      <h1 className="text-2xl font-semibold tracking-tight">{t('startup.failed')}</h1>
       <p className="max-w-md text-sm text-fg-muted">{t(`errors.${code}`)}</p>
       <Button className="mt-4" onClick={() => window.location.reload()}>
         {t('common.retry')}

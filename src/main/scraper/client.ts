@@ -146,7 +146,7 @@ interface AttemptFailure {
  * edikte.justiz.gv.at and the JSON API of justizonline.gv.at. Both share one
  * queue and one pace: one request at a time, at most one per second in total.
  * Each host has a profile (what it answers with, its Accept header, its
- * timeout), and both get backoff with jitter on 403, 429 and 5xx (honouring
+ * timeout), and both get backoff with jitter on 429 and 5xx (honouring
  * Retry-After), a size cap and UTF-8 decoding. Failures are counted per host,
  * so a pause after repeated failures of one site does not stop requests to
  * the other. A backoff wait still happens inside the shared queue and delays
@@ -449,7 +449,9 @@ function classifyFailure(error: unknown, siteName: string): AttemptFailure {
     if (throttled !== null) {
       return {
         error: new AppError(throttled, `HTTP ${status} from the site`),
-        retryable: true,
+        // A plain 403 refuses this request. Repeating it holds up the other
+        // source in the shared queue. Retry only when the server asks us to.
+        retryable: status !== 403 || retryAfterMs !== null,
         countsAsFailure: true,
         retryAfterMs,
       }

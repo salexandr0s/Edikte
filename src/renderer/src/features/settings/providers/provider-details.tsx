@@ -60,11 +60,16 @@ export function ProviderDetails({ status, compact = false }: ProviderDetailsProp
 
   if (details.length === 0) return null
   return (
-    <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+    <dl
+      className={cx(
+        'flex flex-wrap gap-x-6 gap-y-2',
+        compact ? 'pl-13 text-xs short:pl-11' : 'text-sm',
+      )}
+    >
       {details.map(({ term, value, wide }) => (
         <div key={term} className={cx('flex min-w-0 items-baseline gap-2', wide && 'basis-full')}>
           <dt className="shrink-0 text-fg-muted">{term}</dt>
-          <dd className="min-w-0 text-fg">{value}</dd>
+          <dd className="min-w-0 text-fg wrap-anywhere">{value}</dd>
         </div>
       ))}
     </dl>

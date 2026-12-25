@@ -4,7 +4,7 @@
     "saving": "Saving…",
     "saved": "Saved",
     "saveFailed": "The setting could not be saved.",
-    "languageHelp": "System language follows your computer: German if it is set to German, English otherwise.",
+    "languageHelp": "The system option uses German on German-language computers and English on all others.",
     "appearance": {
       "title": "Appearance",
       "system": "Same as system",

@@ -4,7 +4,7 @@
     "saving": "Wird gespeichert …",
     "saved": "Gespeichert",
     "saveFailed": "Die Einstellung konnte nicht gespeichert werden.",
-    "languageHelp": "Die Systemsprache richtet sich nach Ihrem Computer: Deutsch, wenn er auf Deutsch eingestellt ist, sonst Englisch.",
+    "languageHelp": "Bei „Systemsprache“ verwendet Edikte auf deutschsprachigen Geräten Deutsch, sonst Englisch.",
     "appearance": {
       "title": "Darstellung",
       "system": "Wie das System",

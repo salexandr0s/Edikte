@@ -30,7 +30,7 @@ export function Checkbox({
   const inputId = id ?? generatedId
   const descriptionId = description === undefined ? undefined : `${inputId}-description`
   return (
-    <div className={cx('flex items-start gap-2.5', className)}>
+    <div className={cx('relative isolate flex items-start gap-2', className)}>
       <RadixCheckbox.Root
         id={inputId}
         checked={checked}
@@ -38,9 +38,9 @@ export function Checkbox({
         aria-describedby={descriptionId}
         onCheckedChange={(next) => onCheckedChange(next === true)}
         className={cx(
-          'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-xs border border-border-strong bg-surface text-white shadow-xs transition-[background-color,border-color,box-shadow] duration-120',
+          'z-1 mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-xs border border-control bg-surface text-white shadow-xs transition-[background-color,border-color,box-shadow] duration-120',
           'hover:border-fg-muted data-[state=checked]:border-accent-fill data-[state=checked]:bg-accent-fill data-[state=checked]:shadow-raised',
-          'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring-soft data-[state=checked]:focus-visible:ring-ring-soft',
+          'focus-visible:ring-3 focus-visible:ring-ring-soft',
           'disabled:cursor-not-allowed disabled:opacity-55',
         )}
       >
@@ -51,7 +51,10 @@ export function Checkbox({
       <div className="flex min-w-0 flex-col">
         <label
           htmlFor={inputId}
-          className={cx('text-sm text-fg', disabled === true && 'cursor-not-allowed opacity-55')}
+          className={cx(
+            'text-sm text-fg wrap-anywhere after:absolute after:inset-0',
+            disabled === true ? 'cursor-not-allowed opacity-55' : 'cursor-pointer',
+          )}
         >
           {label}
         </label>

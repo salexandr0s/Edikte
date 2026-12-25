@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PriceBasisSchema, type Bundesland, type EdictSource } from '@shared/enums'
 import { Card } from '../../components/ui/card'
+import { RefreshIcon } from '../../components/ui/icons'
 import { Field } from '../../components/ui/field'
 import { Select } from '../../components/ui/select'
 import { SwitchRow } from '../../components/ui/switch'
@@ -35,7 +36,11 @@ export function DataSyncCard() {
   }
 
   return (
-    <Card title={t('settings.data.title')} actions={<SaveStatus saver={saver} />}>
+    <Card
+      icon={<RefreshIcon />}
+      title={t('settings.data.title')}
+      actions={<SaveStatus saver={saver} />}
+    >
       <div className="flex flex-col divide-y divide-border">
         <Section>
           <SourceCheckboxes
@@ -68,7 +73,7 @@ export function DataSyncCard() {
           <Field
             label={t('settings.data.priceBasis')}
             help={t('settings.data.priceBasisHelp')}
-            className="max-w-xs"
+            className="sm:grid sm:grid-cols-2 sm:items-center sm:gap-x-5 sm:[&>p]:col-start-1 sm:[&>button]:col-start-2 sm:[&>button]:row-span-2 sm:[&>button]:row-start-1"
           >
             {(control) => (
               <Select
@@ -103,5 +108,5 @@ export function DataSyncCard() {
 
 /** One setting between full-width dividers, whatever width its control has. */
 function Section({ children }: { children: ReactNode }) {
-  return <div className="py-6 first:pt-0 last:pb-0">{children}</div>
+  return <div className="py-5 first:pt-0 last:pb-0">{children}</div>
 }

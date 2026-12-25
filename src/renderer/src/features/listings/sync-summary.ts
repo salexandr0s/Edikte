@@ -25,6 +25,22 @@ export function displaySyncStatus(run: SyncRunSummary): SyncRunSummary['status']
   return run.status === 'ok' && run.note !== null ? 'degraded' : run.status
 }
 
+/** Match the stored error prefix. Sync history retains the full diagnostic. */
+export function syncFailureKey(run: SyncRunSummary) {
+  if (run.status !== 'failed' || !run.note) return null
+  if (run.note.startsWith('rate_limited: HTTP 403 ')) return 'sync.accessDenied'
+  for (const code of [
+    'rate_limited',
+    'network',
+    'timeout',
+    'site_unavailable',
+    'site_changed',
+  ] as const) {
+    if (run.note.startsWith(`${code}: `)) return `errors.${code}` as const
+  }
+  return null
+}
+
 /** Sums up the last run of each source for the sync bar. Null when there is none. */
 export function summarizeRuns(runs: readonly SyncRunSummary[]): RunsSummary | null {
   const [first, ...rest] = runs

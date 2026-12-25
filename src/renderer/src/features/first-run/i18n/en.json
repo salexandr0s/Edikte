@@ -1,24 +1,24 @@
 {
   "firstRun": {
     "title": "Set up Edikte",
-    "welcome": "Browse court auctions and insolvency sales in Austria. Choose your language and the sources and regions you want to follow.",
+    "welcome": "Find properties at court auctions and insolvency sales across Austria.",
     "steps": "Setup steps",
     "stepOf": "Step {{current}} of {{total}}",
     "stepDone": "{{step}}, done",
     "saveFailed": "The setup could not be saved.",
     "language": {
       "title": "Language",
-      "text": "Choose the language of the app."
+      "text": "Which language would you like to use?"
     },
     "providers": {
       "title": "AI providers",
-      "text": "Edikte checks which AI providers are ready to use on this computer. Analysis is optional, and you can set up providers later in Settings.",
+      "text": "You can use AI to review appraisal reports. This step is optional. You can connect a provider later in Settings.",
       "detecting": "Checking for AI providers…",
       "detectFailed": "The check for AI providers did not finish."
     },
     "sync": {
       "title": "First sync",
-      "text": "Choose the sources and Bundesländer whose listings the app loads. You can change this later in Settings."
+      "text": "You can change your sources and regions later in Settings."
     }
   }
 }

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { RelatedEdict } from '@shared/domain'
 import { Button } from '../../components/ui/button'
 import { Card } from '../../components/ui/card'
-import { ExternalLinkIcon } from '../../components/ui/icons'
+import { ExternalLinkIcon, ListIcon } from '../../components/ui/icons'
 import { useFormat } from '../../lib/format'
 import { joinPresent } from './detail-helpers'
 import { ListingStatusBadge } from './status-badge'
@@ -15,9 +15,9 @@ export function RelatedCard({ related }: { related: readonly RelatedEdict[] }) {
   const openExternal = useOpenExternal()
 
   return (
-    <Card title={t('detail.related.title')}>
+    <Card icon={<ListIcon />} title={t('detail.related.title')}>
       {/* Two edicts per row, with a rule above every row but the first. */}
-      <ul className="-mb-3 grid grid-cols-2 gap-x-10">
+      <ul className="-mb-3 grid gap-x-10 md:grid-cols-2">
         {related.map((edict) => {
           const notice = t(`noticeType.${edict.noticeType}`)
           const dateParts = [

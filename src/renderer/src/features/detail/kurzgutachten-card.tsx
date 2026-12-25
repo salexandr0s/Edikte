@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { KurzgutachtenFacts } from '@shared/domain'
 import type { EdictSource } from '@shared/enums'
+import { DocumentIcon } from '../../components/ui/icons'
 import { Card } from '../../components/ui/card'
 import { Fact, FactList, isLongFact } from './fact-list'
 
@@ -28,7 +29,10 @@ export function KurzgutachtenCard({
     ? FIELDS.filter((field) => field !== 'stichtag' && field !== 'erstelltVon')
     : FIELDS
   return (
-    <Card title={t(insolvency ? 'detail.kurzgutachten.noticeTitle' : 'detail.kurzgutachten.title')}>
+    <Card
+      icon={<DocumentIcon />}
+      title={t(insolvency ? 'detail.kurzgutachten.noticeTitle' : 'detail.kurzgutachten.title')}
+    >
       <div className="flex flex-col gap-4">
         <p className="text-sm text-fg-muted">
           {t(insolvency ? 'detail.kurzgutachten.noticeIntro' : 'detail.kurzgutachten.intro')}

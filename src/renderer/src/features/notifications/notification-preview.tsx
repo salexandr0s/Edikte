@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { NotificationSummary } from '@shared/notifications'
+import { ChevronRightIcon } from '../../components/ui/icons'
 import { Badge } from '../../components/ui/badge'
 import { cx } from '../../lib/cx'
 import { useFormat } from '../../lib/format'
@@ -19,6 +20,7 @@ export function NotificationPreview({
 }: NotificationPreviewProps) {
   const { t } = useTranslation()
   const format = useFormat()
+  const calendar = variant === 'inbox' ? format.calendarDate(notification.createdAt) : null
   const name =
     notification.presetKey === null
       ? notification.filterName
@@ -34,46 +36,64 @@ export function NotificationPreview({
       type="button"
       onClick={() => onOpen(notification)}
       className={cx(
-        'flex w-full flex-col gap-1.5 rounded-md text-left transition-colors duration-120 hover:bg-surface-hover focus-visible:bg-surface-hover',
-        variant === 'row' ? 'px-3 py-2' : 'px-4 py-4',
+        'group flex w-full items-center gap-3 rounded-md text-left transition-colors duration-120 hover:bg-surface-hover focus-visible:bg-surface-hover sm:gap-4',
+        variant === 'row' ? 'px-3 py-2' : 'p-3 sm:p-4',
+        notification.readAt === null && 'bg-accent-soft/50 hover:bg-accent-soft',
       )}
     >
-      <span className="flex w-full flex-wrap items-start justify-between gap-2">
+      {calendar !== null && (
         <span
+          aria-hidden="true"
           className={cx(
-            'min-w-0 wrap-break-word',
-            notification.readAt === null ? 'font-semibold' : 'font-medium',
+            'hidden size-14 shrink-0 flex-col items-center justify-center rounded-md sm:flex',
+            notification.readAt === null
+              ? 'bg-accent-subtle text-accent-subtle-fg'
+              : 'bg-fill-muted text-fg-muted',
           )}
         >
-          {name}
+          <span className="text-xs font-semibold tracking-wider uppercase">{calendar.month}</span>
+          <span className="text-xl font-semibold tabular-nums">{calendar.day}</span>
         </span>
-        {notification.readAt === null && (
-          <Badge variant="primary" size="sm">
-            {t('notifications.unread')}
-          </Badge>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span
+            className={cx(
+              'min-w-0 wrap-break-word',
+              notification.readAt === null ? 'font-semibold' : 'font-medium',
+            )}
+          >
+            {name}
+          </span>
+          {notification.readAt === null && (
+            <Badge variant="primary" size="sm">
+              {t('notifications.unread')}
+            </Badge>
+          )}
+          <time dateTime={notification.createdAt} className="ml-auto text-xs text-fg-muted">
+            {t('notifications.created', { time: format.timestamp(notification.createdAt) })}
+          </time>
+        </span>
+        <span className="text-sm">
+          {t('notifications.matchCount', { count: notification.count })}
+        </span>
+        <span className="text-xs text-fg-muted">
+          {t('notifications.period', {
+            from: format.timestamp(notification.periodFrom),
+            to: format.timestamp(notification.periodTo),
+          })}
+        </span>
+        {partial && (
+          <span className="text-xs text-warning-text">{t('notifications.partialCoverage')}</span>
+        )}
+        {(notification.desktopStatus === 'failed' ||
+          notification.desktopStatus === 'unsupported') && (
+          <span className="text-xs text-fg-muted">
+            {t(`notifications.attempt.${notification.desktopStatus}`)}
+          </span>
         )}
       </span>
-      <span className="text-sm">
-        {t('notifications.matchCount', { count: notification.count })}
-      </span>
-      <span className="text-xs text-fg-muted">
-        {t('notifications.period', {
-          from: format.timestamp(notification.periodFrom),
-          to: format.timestamp(notification.periodTo),
-        })}
-      </span>
-      <time dateTime={notification.createdAt} className="text-xs text-fg-muted">
-        {t('notifications.created', { time: format.timestamp(notification.createdAt) })}
-      </time>
-      {partial && (
-        <span className="text-xs text-warning-text">{t('notifications.partialCoverage')}</span>
-      )}
-      {(notification.desktopStatus === 'failed' ||
-        notification.desktopStatus === 'unsupported') && (
-        <span className="text-xs text-fg-muted">
-          {t(`notifications.attempt.${notification.desktopStatus}`)}
-        </span>
-      )}
+      <ChevronRightIcon className="text-fg-muted group-hover:text-accent-text" />
     </button>
   )
 }

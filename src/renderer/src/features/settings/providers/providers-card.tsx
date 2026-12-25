@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/button'
 import { Card } from '../../../components/ui/card'
-import { RefreshIcon } from '../../../components/ui/icons'
+import { RefreshIcon, SparklesIcon } from '../../../components/ui/icons'
 import { Spinner } from '../../../components/ui/spinner'
 import { cx } from '../../../lib/cx'
 import { useFormat } from '../../../lib/format'
@@ -17,6 +17,7 @@ export function ProvidersCard() {
 
   return (
     <Card
+      icon={<SparklesIcon />}
       title={t('providers.title')}
       actions={
         <Button
@@ -55,8 +56,10 @@ export function ProvidersCard() {
             <li
               key={status.id}
               className={cx(
-                'rounded-md border p-4 transition-colors duration-160',
-                status.selected ? 'border-accent-subtle bg-accent-soft' : 'border-border',
+                'rounded-md border p-4 transition-colors sm:p-5',
+                status.selected
+                  ? 'border-accent/50 bg-accent-soft'
+                  : 'border-border bg-bg-muted/50',
               )}
             >
               <ProviderRow status={status} apply={providers.apply} />

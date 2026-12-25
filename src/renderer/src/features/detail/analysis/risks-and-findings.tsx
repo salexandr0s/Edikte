@@ -36,7 +36,7 @@ export function RiskList({ result, source, german }: ListProps) {
         <p className="text-sm text-fg-muted">{t('analysis.noRisks')}</p>
       ) : (
         // As many cards per row as fit at a readable width.
-        <ul className="grid grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] gap-3">
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-3">
           {risks.map(({ risk, index }) => (
             <li
               key={index}
@@ -49,7 +49,7 @@ export function RiskList({ result, source, german }: ListProps) {
                 <Badge variant={SEVERITY_VARIANTS[risk.severity]}>
                   {t(`analysis.severity.${risk.severity}`)}
                 </Badge>
-                <p className="text-sm font-medium">{german ? risk.title_de : risk.title_en}</p>
+                <p className="text-sm font-semibold">{german ? risk.title_de : risk.title_en}</p>
               </div>
               <p className="text-sm">{german ? risk.detail_de : risk.detail_en}</p>
               <SourceLine
@@ -90,7 +90,7 @@ export function FindingList({
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <p className="text-sm">{german ? finding.text_de : finding.text_en}</p>
                 {finding.amount_eur !== null && (
-                  <p className="text-sm font-medium tabular-nums">
+                  <p className="text-sm font-semibold tabular-nums">
                     {format.eur(finding.amount_eur)}
                   </p>
                 )}

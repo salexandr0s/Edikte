@@ -60,6 +60,10 @@ export const renderer = {
   },
   plugins: [react(), tailwindcss(), contentSecurityPolicy()],
   build: {
+    // electron-vite leaves renderer bundles unminified by default. Keep the
+    // main process readable for diagnostics and shrink the browser assets.
+    minify: true,
+    cssMinify: true,
     rolldownOptions: {
       input: {
         index: resolve(root, 'src/renderer/index.html'),

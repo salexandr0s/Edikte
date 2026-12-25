@@ -196,6 +196,7 @@
       "cancelled": "Cancelled"
     },
     "noteOf": "{{source}}: {{note}}",
+    "accessDenied": "The website refused access (HTTP 403). Your existing listings are unchanged. Try again later.",
     "startFailed": "The sync could not start.",
     "cancelFailed": "The sync could not be stopped."
   },
@@ -257,6 +258,8 @@
     "tilesFailed": "The map could not be loaded from basemap.at.",
     "retryTiles": "Try again",
     "showAll": "Show all",
+    "expand": "Expand map",
+    "collapse": "Restore map size",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "lookingUp_one": "Looking up addresses, {{count}} left",

@@ -13,7 +13,7 @@ export function SourceSwitch({
   return (
     <SegmentedControl<EdictSource | 'all'>
       aria-label={t('listings.sources.label')}
-      size="sm"
+      className="max-md:w-full max-md:[&>button]:flex-auto max-sm:[&>button]:px-1 max-sm:[&>button]:text-xs"
       value={sources.length === 1 ? (sources[0] ?? 'all') : 'all'}
       onValueChange={(source) => onChange(source === 'all' ? [] : [source])}
       segments={[

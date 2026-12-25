@@ -1,5 +1,6 @@
 import {
   ListingQuerySchema,
+  ListingRowSchema,
   type AnalysisProgress,
   type ListingQuery,
   type ListingRow,
@@ -295,6 +296,41 @@ export function analyzableIds(rows: readonly ListingRow[], tracker: AnalysisTrac
       return status === null || !NOT_ANALYZABLE.has(status)
     })
     .map((row) => row.id)
+}
+
+const ROW_KEYS = ListingRowSchema.keyof().options
+
+/** IPC returns fresh objects even for an unchanged query. Preserve the rows
+ * that still match so typing, sorting and a one-case update don't repaint
+ * every row or replace every map marker. Nested values are small JSON data. */
+export function reuseListingRows(previous: ListingRow[], incoming: ListingRow[]): ListingRow[] {
+  if (previous.length === 0 || incoming.length === 0) return incoming
+  const byId = new Map(previous.map((row) => [row.id, row]))
+  let unchanged = previous.length === incoming.length
+  const rows = incoming.map((row, index) => {
+    const prior = byId.get(row.id)
+    if (
+      prior &&
+      ROW_KEYS.every((key) => {
+        const a = prior[key],
+          b = row[key]
+        return (
+          a === b ||
+          (a !== null &&
+            b !== null &&
+            typeof a === 'object' &&
+            typeof b === 'object' &&
+            JSON.stringify(a) === JSON.stringify(b))
+        )
+      })
+    ) {
+      if (prior !== previous[index]) unchanged = false
+      return prior
+    }
+    unchanged = false
+    return row
+  })
+  return unchanged ? previous : rows
 }
 
 // ── Star and hide ──────────────────────────────────────────────────────────

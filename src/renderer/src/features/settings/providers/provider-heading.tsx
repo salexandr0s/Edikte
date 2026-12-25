@@ -30,11 +30,17 @@ export function ProviderStateBadge({ status }: { status: ProviderStatus }) {
 }
 
 /** Logo, name, state, "In use" and one line on how the provider works. */
-export function ProviderHeading({ status }: { status: ProviderStatus }) {
+export function ProviderHeading({
+  status,
+  compact = false,
+}: {
+  status: ProviderStatus
+  compact?: boolean
+}) {
   const { t } = useTranslation()
   return (
-    <div className="flex min-w-0 flex-1 items-start gap-3">
-      <ProviderLogo provider={status.id} />
+    <div className="flex min-w-0 flex-1 basis-56 items-start gap-3">
+      <ProviderLogo provider={status.id} className={compact ? 'short:size-8' : undefined} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-base font-semibold">{t(`providerName.${status.id}`)}</h3>
@@ -46,7 +52,9 @@ export function ProviderHeading({ status }: { status: ProviderStatus }) {
             </Badge>
           )}
         </div>
-        <p className="text-sm text-fg-muted">{t(`providers.description.${status.id}`)}</p>
+        <p className={compact ? 'text-sm text-fg-muted short:text-xs' : 'text-sm text-fg-muted'}>
+          {t(`providers.description.${status.id}`)}
+        </p>
       </div>
     </div>
   )

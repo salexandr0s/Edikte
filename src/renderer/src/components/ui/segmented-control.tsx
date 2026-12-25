@@ -18,6 +18,7 @@ interface SegmentedControlProps<T extends string> {
   size?: 'sm' | 'md'
   /** Segments share the width instead of fitting their labels. */
   fill?: boolean
+  disabled?: boolean
   className?: string
 }
 
@@ -31,20 +32,22 @@ export function SegmentedControl<T extends string>({
   onValueChange,
   size = 'md',
   fill = false,
+  disabled,
   className,
   ...aria
 }: SegmentedControlProps<T>) {
   return (
     <ToggleGroup.Root
       type="single"
+      disabled={disabled}
       value={value}
       onValueChange={(next) => {
         if (next !== '') onValueChange(next as T)
       }}
       aria-label={aria['aria-label']}
       className={cx(
-        'inline-flex shrink-0 items-stretch rounded-md bg-fill-muted p-0.5',
-        size === 'sm' ? 'h-8' : 'h-10',
+        'max-w-full shrink-0 items-stretch rounded-md bg-fill-muted p-0.5 ring-1 ring-border ring-inset',
+        size === 'sm' ? 'min-h-8' : 'min-h-10',
         fill ? 'grid w-full auto-cols-fr grid-flow-col' : 'inline-flex',
         className,
       )}
@@ -56,10 +59,10 @@ export function SegmentedControl<T extends string>({
           aria-label={segment['aria-label']}
           title={segment.title}
           className={cx(
-            'inline-flex items-center justify-center gap-1.5 rounded-sm text-sm font-medium whitespace-nowrap text-fg-muted transition-[background-color,color,box-shadow] duration-120 select-none',
-            size === 'sm' ? 'px-2.5' : 'px-3',
-            'hover:text-fg data-[state=on]:bg-surface data-[state=on]:text-fg data-[state=on]:shadow-sm',
-            'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring-soft',
+            'inline-flex items-center justify-center gap-1.5 rounded-sm text-sm font-medium hyphens-auto text-fg-muted transition-[background-color,color,box-shadow] duration-120 select-none',
+            size === 'sm' ? 'px-2 lg:px-3' : 'px-2 py-1 lg:px-3',
+            'hover:text-fg data-[state=on]:bg-surface data-[state=on]:text-accent-text data-[state=on]:shadow-sm',
+            'focus-visible:relative focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55',
           )}
         >
           {segment.label}

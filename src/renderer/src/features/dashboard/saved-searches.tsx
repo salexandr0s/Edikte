@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DashboardSearch, ListingCollection } from '@shared/notifications'
 import { Badge } from '../../components/ui/badge'
+import { BellIcon, ArrowRightIcon } from '../../components/ui/icons'
 import { Button } from '../../components/ui/button'
 import { useApp } from '../../lib/app-context'
 import { useFormat } from '../../lib/format'
@@ -48,8 +49,10 @@ export function SavedSearches({
                   </Badge>
                 </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
-                  <span>{t('dashboard.searchMatches', { count: search.matchCount })}</span>
-                  <span className="text-fg-muted">
+                  <span className="font-medium">
+                    {t('dashboard.searchMatches', { count: search.matchCount })}
+                  </span>
+                  <span className="text-accent-text">
                     {t('dashboard.searchNew', { count: search.newCount })}
                   </span>
                 </div>
@@ -70,7 +73,7 @@ export function SavedSearches({
                   </div>
                 )}
               </div>
-              <div className="flex shrink-0 flex-wrap gap-2">
+              <div className="flex max-w-full flex-wrap gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -79,8 +82,10 @@ export function SavedSearches({
                   }
                 >
                   {t('dashboard.viewSearch')}
+                  <ArrowRightIcon />
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => setEditing(search)}>
+                  <BellIcon />
                   {t(alert.enabled ? 'dashboard.editAlert' : 'dashboard.setUpAlert')}
                 </Button>
               </div>

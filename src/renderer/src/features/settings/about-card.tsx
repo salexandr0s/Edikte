@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button'
 import { Card } from '../../components/ui/card'
-import { ExternalLinkIcon } from '../../components/ui/icons'
+import { ExternalLinkIcon, InfoIcon } from '../../components/ui/icons'
 import { useToast } from '../../components/ui/toast'
 import { useApp } from '../../lib/app-context'
 import { errorCode, invoke } from '../../lib/bridge'
@@ -30,7 +30,7 @@ export function AboutCard() {
   }
 
   return (
-    <Card title={t('settings.about.title')}>
+    <Card icon={<InfoIcon />} title={t('settings.about.title')}>
       <div className="flex flex-col gap-3 text-sm text-fg">
         <p className="font-medium tabular-nums">{t('shell.version', { version: info.version })}</p>
         <p>{t('settings.about.notAffiliated')}</p>

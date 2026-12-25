@@ -1,7 +1,7 @@
 {
   "dashboard": {
     "title": "Übersicht",
-    "description": "Neue Objekte aus Ihren gespeicherten Suchen.",
+    "description": "Treffer aus Ihren gespeicherten Suchen.",
     "searchLabel": "Gespeicherte Suche",
     "allSearches": "Alle gespeicherten Suchen",
     "viewAll": "Alle anzeigen",
@@ -12,12 +12,12 @@
     "updatedAt": "Ergebnisse aktualisiert: {{time}}",
     "counts": {
       "matching": "Passende Objekte",
-      "new": "Neu in 7 Tagen",
-      "upcoming": "Termine in 14 Tagen",
+      "new": "Neu · letzte 7 Tage",
+      "upcoming": "Termine · nächste 14 Tage",
       "starred": "Markierte Treffer"
     },
     "newTitle": "Neue Objekte",
-    "newDescription": "Neu entdeckte Objekte, die Ihren gespeicherten Suchen entsprechen.",
+    "newDescription": "Neue Treffer der letzten 7 Tage.",
     "upcomingTitle": "Anstehende Versteigerungen",
     "upcomingDescription": "Passende gerichtliche Versteigerungen in den nächsten 14 Tagen.",
     "starredTitle": "Markierte Objekte",

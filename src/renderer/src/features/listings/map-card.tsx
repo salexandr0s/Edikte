@@ -4,7 +4,7 @@ import type { ListingRow } from '@shared/domain'
 import { bezirkName } from '@shared/wien-bezirke'
 import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
-import { ChevronRightIcon, CloseIcon, StarIcon } from '../../components/ui/icons'
+import { ChevronRightIcon, CloseIcon, MapPinIcon, StarIcon } from '../../components/ui/icons'
 import { cx } from '../../lib/cx'
 import { useFormat } from '../../lib/format'
 import { publishedPrice } from '../../lib/published-price'
@@ -36,7 +36,8 @@ export function PinCard({ pin, onOpen, onClose, className }: PinCardProps) {
         className,
       )}
     >
-      <header className="flex items-start gap-2 border-b border-border py-3 pr-2 pl-4">
+      <header className="flex items-start gap-2 border-b border-border bg-accent-soft py-3 pr-2 pl-4">
+        <MapPinIcon className="mt-0.5 text-accent-text" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p
             lang={cluster ? undefined : 'de'}
@@ -118,7 +119,7 @@ function PinCardRow({
             <span
               lang="de"
               title={row.title}
-              className="line-clamp-2 text-sm font-medium hyphens-auto"
+              className="line-clamp-2 text-sm font-semibold wrap-anywhere hyphens-auto group-hover:text-accent-text"
             >
               {row.title}
             </span>
@@ -157,14 +158,14 @@ function PinCardRow({
             {price === null ? (
               <span className="text-sm text-fg-muted">{t('common.notStated')}</span>
             ) : (
-              <span className="text-sm font-semibold">
+              <span className="text-base font-semibold">
                 {format.eur(price.amount)}
                 <span className="ml-2 text-xs font-normal text-fg-muted">
                   {t(`listings.columns.price.${price.basis}`)}
                 </span>
               </span>
             )}
-            {area !== '' && <span className="text-xs text-fg-muted">{area}</span>}
+            {area !== '' && <span className="text-xs font-medium text-accent-text">{area}</span>}
           </span>
         </span>
         <ChevronRightIcon className="shrink-0 text-fg-muted/60 transition-colors duration-120 group-hover:text-fg-muted" />

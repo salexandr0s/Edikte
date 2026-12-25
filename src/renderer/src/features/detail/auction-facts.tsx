@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { priceForBasis, pricePerSqm } from '@shared/area'
 import type { ListingDetail } from '@shared/domain'
 import { Button } from '../../components/ui/button'
+import { CourtIcon } from '../../components/ui/icons'
 import { Card } from '../../components/ui/card'
 import { cx } from '../../lib/cx'
 import { useFormat } from '../../lib/format'
@@ -42,8 +43,11 @@ export function AuctionFacts({ detail }: { detail: ListingDetail }) {
   )
 
   return (
-    <Card title={t(auction ? 'detail.facts.title' : 'detail.facts.noticeTitle')}>
-      <FactList columns={3} wideColumns={4}>
+    <Card
+      icon={<CourtIcon />}
+      title={t(auction ? 'detail.facts.title' : 'detail.facts.noticeTitle')}
+    >
+      <FactList columns={auction ? 3 : 2} wideColumns={3}>
         {auction && (
           <>
             <Fact label={t('detail.facts.auction')}>

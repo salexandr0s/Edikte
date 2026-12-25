@@ -19,9 +19,9 @@ export function Switch({ className, ...props }: SwitchProps) {
     <RadixSwitch.Root
       {...props}
       className={cx(
-        'inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-border-strong p-0.5 transition-colors duration-120',
+        'inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-control p-0.5 transition-colors duration-120',
         'data-[state=checked]:bg-accent-fill',
-        'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring-soft',
+        'focus-visible:ring-3 focus-visible:ring-ring-soft',
         'disabled:cursor-not-allowed disabled:opacity-55',
         className,
       )}
@@ -49,11 +49,11 @@ export function SwitchRow({ label, description, className, ...props }: SwitchRow
       <label
         htmlFor={id}
         className={cx(
-          'flex min-w-0 flex-col gap-0.5',
+          'flex min-w-0 flex-1 flex-col gap-1',
           props.disabled === true && 'cursor-not-allowed opacity-55',
         )}
       >
-        <span id={labelId} className="text-sm text-fg">
+        <span id={labelId} className="text-sm font-medium text-fg">
           {label}
         </span>
         {description !== undefined && (

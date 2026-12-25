@@ -22,16 +22,21 @@ export function ActiveFilterChips({ query, onChange, onReset }: ActiveFilterChip
   if (filters.length === 0) return null
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <ul aria-label={t('filters.active.label')} className="flex flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <ul
+        aria-label={t('filters.active.label')}
+        className="flex min-w-0 flex-wrap items-center gap-2"
+      >
         {filters.map((filter) => {
           const label = describe(filter)
           return (
             <li
               key={filter.key}
-              className="inline-flex h-8 max-w-full items-center gap-1 rounded-full border border-border bg-fill-muted pr-1 pl-3 text-sm text-fg"
+              className="inline-flex h-8 max-w-full items-center gap-1 rounded-full border border-accent-subtle bg-accent-soft pr-1 pl-3 text-sm text-accent-text"
             >
-              <span className="truncate">{label}</span>
+              <span title={label} className="truncate">
+                {label}
+              </span>
               <button
                 type="button"
                 aria-label={t('filters.active.remove', { label })}

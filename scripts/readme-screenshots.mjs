@@ -96,8 +96,23 @@ const SCREENS = {
   },
   map: async (page) => {
     await page.getByRole('radio', { name: name('map.view.map') }).click()
-    await page.locator('.leaflet-tile-loaded').nth(5).waitFor({ timeout: 30_000 })
-    await page.waitForTimeout(1500)
+    await page.locator('.edk-pin__label').first().waitFor()
+    // The sample lookup leaves one address without a position.
+    await page.locator('.edk-map [role="status"] button').waitFor()
+    await page.locator('header [aria-live] .animate-spin').waitFor({ state: 'hidden' })
+    // The initial region and the fitted results may request different tiles.
+    // Wait for the final layer so slow loads don't leave holes in the map.
+    await page.waitForFunction(
+      () => {
+        const tiles = globalThis.document.querySelectorAll('.leaflet-tile')
+        return (
+          tiles.length > 0 &&
+          [...tiles].every((tile) => tile.classList.contains('leaflet-tile-loaded'))
+        )
+      },
+      undefined,
+      { timeout: 30_000 },
+    )
   },
   filters: async (page) => {
     await page.getByRole('button', { name: name('filters.title'), exact: true }).click()
@@ -124,6 +139,7 @@ try {
         const page = await context.newPage()
         await finishSetup(page, lang)
         await SCREENS[screen](page)
+        await page.mouse.move(0, 0)
         await page.waitForTimeout(SETTLE_MS)
         const file = path.join(
           outDir,

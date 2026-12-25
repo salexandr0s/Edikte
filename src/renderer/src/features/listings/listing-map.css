@@ -7,13 +7,13 @@
 
 .edk-map {
   font-family: var(--font-sans);
-  background: var(--color-bg-muted);
+  background: var(--edk-bg-muted);
 }
 
 .edk-map .leaflet-container {
   font: inherit;
-  background: var(--color-bg-muted);
-  color: var(--color-fg);
+  background: var(--edk-bg-muted);
+  color: var(--edk-fg);
 }
 
 .edk-map .leaflet-container:focus-visible {
@@ -63,18 +63,18 @@
   align-items: center;
   gap: 6px;
   max-width: 180px;
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-elevated);
-  color: var(--color-fg);
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 1px solid var(--edk-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--edk-surface-elevated);
+  color: var(--edk-accent-text);
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-sm), var(--shadow-md);
   transform: translateX(-50%);
   transition:
     border-color 120ms var(--ease-standard),
@@ -83,7 +83,30 @@
     transform 120ms var(--ease-standard);
 }
 
+.edk-pin--approximate .edk-pin__label::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid currentColor;
+}
+
+.edk-pin__basis {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  margin-bottom: 4px;
+  color: var(--edk-fg-muted);
+}
+
+.edk-pin.is-selected .edk-pin__basis {
+  color: inherit;
+}
+
 .edk-pin__text {
+  font-size: var(--text-sm);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -95,8 +118,8 @@
   bottom: -5px;
   width: 8px;
   height: 8px;
-  border-right: 1px solid var(--color-border-strong);
-  border-bottom: 1px solid var(--color-border-strong);
+  border-right: 1px solid var(--edk-border-strong);
+  border-bottom: 1px solid var(--edk-border-strong);
   background: inherit;
   transform: translateX(-50%) rotate(45deg);
 }
@@ -109,45 +132,46 @@
   height: 16px;
   padding: 0 5px;
   border-radius: 9999px;
-  background: var(--color-fill-muted);
-  color: var(--color-fg-muted);
+  background: var(--edk-fill-muted);
+  color: var(--edk-fg-muted);
   font-weight: var(--font-weight-medium);
 }
 
 /* Only the town is known: the label is hollow, so the position is not read as exact. */
 .edk-pin--approximate .edk-pin__label {
   border-style: dashed;
-  color: var(--color-fg-muted);
+  color: var(--edk-fg-muted);
   font-weight: var(--font-weight-medium);
 }
 
 /* Several places in one pin: the count takes the accent, as the pin zooms in where it can. */
 .edk-pin--cluster .edk-pin__count {
-  background: var(--color-accent-subtle);
-  color: var(--color-accent-subtle-fg);
+  background: var(--edk-accent-subtle);
+  color: var(--edk-accent-subtle-fg);
 }
 
 .edk-pin:hover .edk-pin__label,
 .edk-pin:focus-visible .edk-pin__label {
-  border-color: var(--color-accent);
+  border-color: var(--edk-accent);
   box-shadow: var(--shadow-lg);
   transform: translate(-50%, -1px);
 }
 
 .edk-pin:focus-visible .edk-pin__label {
   box-shadow:
-    0 0 0 3px var(--color-ring-soft),
+    0 0 0 2px var(--edk-surface),
+    0 0 0 4px var(--edk-ring),
     var(--shadow-lg);
 }
 
 .edk-pin.is-selected .edk-pin__label {
-  border-color: var(--color-accent-fill);
-  background: var(--color-accent-fill);
+  border-color: var(--edk-accent-fill);
+  background: var(--edk-accent-fill);
   color: var(--color-white);
 }
 
 .edk-pin.is-selected .edk-pin__label::after {
-  border-color: var(--color-accent-fill);
+  border-color: var(--edk-accent-fill);
 }
 
 .edk-pin.is-selected .edk-pin__count {

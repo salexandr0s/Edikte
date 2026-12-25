@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useCallback, useId, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CollectionItem, CollectionSection, ListingCollection } from '@shared/notifications'
 import { Button } from '../../components/ui/button'
@@ -6,6 +6,12 @@ import { Card } from '../../components/ui/card'
 import { EmptyState } from '../../components/ui/empty-state'
 import {
   AlertCircleIcon,
+  ArrowRightIcon,
+  BellIcon,
+  BuildingsIcon,
+  CalendarIcon,
+  RefreshIcon,
+  StarIcon,
   BookmarkIcon,
   ChevronRightIcon,
   InboxIcon,
@@ -27,6 +33,12 @@ import { SourceHealth } from './source-health'
 import { useDashboard } from './use-dashboard'
 
 const SECTIONS = ['all', 'new', 'upcoming', 'starred'] as const
+const METRICS = {
+  all: { icon: BuildingsIcon, color: 'bg-accent-soft text-accent-text' },
+  new: { icon: InboxIcon, color: 'bg-success-subtle/60 text-success-text' },
+  upcoming: { icon: CalendarIcon, color: 'bg-accent-soft text-accent-text' },
+  starred: { icon: StarIcon, color: 'bg-warning-subtle/70 text-warning-text' },
+} as const
 const COUNT_KEYS = {
   all: 'matching',
   new: 'new',
@@ -53,13 +65,20 @@ export function DashboardScreen() {
     navigate({ screen: 'collection', collection, origin: 'dashboard' })
   const openSection = (section: CollectionSection) =>
     openCollection({ kind: 'saved_searches', filterId, section })
-  const openListing = (item: CollectionItem) =>
-    navigate({ screen: 'detail', id: item.current?.id ?? item.listing.id, origin: 'dashboard' })
-  const filterNames = new Map(
-    searches.map(({ filter }) => [
-      filter.id,
-      filter.presetKey === null ? filter.name : t(`filters.presets.${filter.presetKey}`),
-    ]),
+  const openListing = useCallback(
+    (item: CollectionItem) =>
+      navigate({ screen: 'detail', id: item.current?.id ?? item.listing.id, origin: 'dashboard' }),
+    [navigate],
+  )
+  const filterNames = useMemo(
+    () =>
+      new Map(
+        searches.map(({ filter }) => [
+          filter.id,
+          filter.presetKey === null ? filter.name : t(`filters.presets.${filter.presetKey}`),
+        ]),
+      ),
+    [searches, t],
   )
   const firstImport =
     data !== null &&
@@ -99,17 +118,18 @@ export function DashboardScreen() {
         </section>
       )}
 
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={TILE}>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 xl:px-5">
           <div className="flex min-w-0 max-w-full items-center gap-3">
-            <label htmlFor={searchLabelId} className="shrink-0 text-sm font-medium">
+            <label htmlFor={searchLabelId} className="shrink-0 text-sm font-medium max-sm:sr-only">
               {t('dashboard.searchLabel')}
             </label>
             <Select
               id={searchLabelId}
               size="sm"
               value={filterId === null ? 'all' : String(filterId)}
-              className="min-w-0 max-w-full"
+              leading={<BookmarkIcon />}
+              className="min-w-0 max-w-full sm:max-w-sm"
               options={[
                 { value: 'all', label: t('dashboard.allSearches') },
                 ...[...filterNames].map(([id, name]) => ({ value: String(id), label: name })),
@@ -126,36 +146,39 @@ export function DashboardScreen() {
         </div>
         {data !== null && (
           <div
-            className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border shadow-xs md:grid-cols-4"
+            className="grid grid-cols-2 gap-px overflow-clip rounded-b-lg border-t border-border bg-border md:grid-cols-4"
             aria-busy={loading}
           >
             {SECTIONS.map((section) => {
               const key = COUNT_KEYS[section]
               const count = data.counts[key]
+              const { icon: Icon, color } = METRICS[section]
               return (
                 <button
                   key={section}
                   type="button"
                   onClick={() => openSection(section)}
                   className={cx(
-                    'group flex min-w-0 flex-col items-start gap-2 px-5 py-4 text-left transition-colors duration-120 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring',
-                    section === 'all'
-                      ? 'bg-accent-soft text-accent-text hover:bg-accent-subtle active:bg-accent-soft'
-                      : 'bg-surface hover:bg-surface-hover active:bg-fill-muted',
+                    'group flex min-w-0 items-center gap-3 bg-surface p-4 text-left transition-colors hover:bg-accent-soft focus-visible:outline-offset-[-3px] active:bg-accent-subtle xl:gap-4 xl:px-5 short:py-3',
                   )}
                 >
-                  <span className="flex w-full items-start justify-between gap-2 text-sm font-medium">
-                    {t(`dashboard.counts.${key}`)}
-                    <ChevronRightIcon className="mt-0.5 shrink-0 text-fg-muted transition-colors group-hover:text-accent-text" />
-                  </span>
                   <span
                     className={cx(
-                      'text-3xl font-semibold tracking-tight tabular-nums',
-                      count === 0 && section !== 'all' && 'text-fg-muted',
+                      'flex size-10 shrink-0 items-center justify-center rounded-md max-sm:hidden xl:size-12',
+                      color,
                     )}
                   >
-                    {format.number(count)}
+                    <Icon className="size-5 xl:size-6" />
                   </span>
+                  <span className="flex min-w-0 flex-1 flex-col-reverse justify-end gap-0.5 self-stretch">
+                    <span className="text-sm leading-snug text-fg-muted group-hover:text-accent-text">
+                      {t(`dashboard.counts.${key}`)}
+                    </span>
+                    <span className="text-2xl font-semibold tracking-tight tabular-nums xl:text-3xl">
+                      {format.number(count)}
+                    </span>
+                  </span>
+                  <ChevronRightIcon className="text-fg-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent-text max-lg:hidden" />
                 </button>
               )
             })}
@@ -222,6 +245,7 @@ export function DashboardScreen() {
                     action={
                       <Button variant="link" onClick={() => openSection(section)}>
                         {t('dashboard.viewAll')}
+                        <ArrowRightIcon className="ml-1.5" />
                       </Button>
                     }
                   >
@@ -235,6 +259,7 @@ export function DashboardScreen() {
                 ),
               )}
               <Card
+                icon={<BookmarkIcon />}
                 title={t('dashboard.searchesTitle')}
                 description={t('dashboard.searchesDescription')}
               >
@@ -245,6 +270,7 @@ export function DashboardScreen() {
 
           <div className="grid items-start gap-6 lg:grid-cols-2">
             <Card
+              icon={<BellIcon />}
               title={t('dashboard.recentTitle')}
               actions={
                 <Button variant="link" onClick={() => navigate({ screen: 'notifications' })}>
@@ -271,6 +297,7 @@ export function DashboardScreen() {
               )}
             </Card>
             <Card
+              icon={<RefreshIcon />}
               title={t('dashboard.freshnessTitle')}
               description={t('dashboard.freshnessDescription')}
             >
@@ -293,10 +320,10 @@ interface ListingSectionProps {
 function ListingSection({ title, description, action, children }: ListingSectionProps) {
   const titleId = useId()
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
-      <header className="flex items-start justify-between gap-4">
+    <section aria-labelledby={titleId} className="flex flex-col gap-3">
+      <header className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 id={titleId} className="text-lg font-semibold tracking-tight">
+          <h2 id={titleId} className="text-xl font-semibold tracking-tight">
             {title}
           </h2>
           <p className="text-sm text-fg-muted">{description}</p>

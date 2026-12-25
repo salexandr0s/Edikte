@@ -17,7 +17,7 @@ import {
 // `isolate` on the frame keeps its z-index inside the table, so menus,
 // dialogs and toasts still cover it.
 const HEADER =
-  'sticky top-0 z-(--edk-z-sticky) h-10 border-b border-border bg-bg-muted text-xs font-medium whitespace-nowrap text-fg-muted'
+  'sticky top-0 z-(--edk-z-sticky) h-10 border-b border-border bg-bg-muted text-xs font-semibold whitespace-nowrap text-fg-muted'
 
 interface ResultsTableProps {
   labelledBy: string
@@ -55,12 +55,12 @@ export function ResultsTable({
   )
 
   return (
-    <div className="isolate rounded-lg border border-border bg-surface shadow-xs">
+    <div className="relative isolate rounded-lg border border-border bg-surface shadow-xs max-[960px]:overflow-x-auto">
       <table
         aria-labelledby={labelledBy}
         aria-busy={busy || undefined}
         className={cx(
-          'w-full border-separate border-spacing-0 text-sm transition-opacity duration-160',
+          'w-full min-w-[54rem] border-separate border-spacing-0 text-sm transition-opacity duration-160',
           busy && 'opacity-70',
         )}
       >
@@ -94,9 +94,9 @@ export function ResultsTable({
               columnPriceBasis={priceBasis}
               publicationDates={publicationDates}
               analysisStatus={currentAnalysisStatus(row, tracker)}
-              onOpen={() => onOpen(row)}
-              onStar={() => onStar(row)}
-              onToggleHidden={() => onToggleHidden(row)}
+              onOpen={onOpen}
+              onStar={onStar}
+              onToggleHidden={onToggleHidden}
             />
           ))}
         </tbody>
@@ -128,13 +128,13 @@ function SortHeader({ column, sort, align, onSort, children }: SortHeaderProps) 
         onClick={() => onSort(nextSort(sort, column))}
         className={cx(
           'group inline-flex h-8 items-center gap-1 rounded-sm px-2 text-xs font-medium transition-colors duration-120 hover:bg-fill-muted hover:text-fg',
-          active && 'text-fg',
+          active && 'font-semibold text-accent-text',
           align === 'right' && 'flex-row-reverse',
         )}
       >
         {children}
         {!active && (
-          <SortableIcon className="size-3.5 opacity-40 transition-opacity group-hover:opacity-80" />
+          <SortableIcon className="size-3.5 opacity-60 transition-opacity group-hover:opacity-100" />
         )}
         {active && sort.direction === 'asc' && (
           <ChevronUpIcon className="size-3.5 text-accent-text" strokeWidth={2} />

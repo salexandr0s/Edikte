@@ -17,6 +17,7 @@ import {
   pendingPatches,
   queueCounts,
   resetFilters,
+  reuseListingRows,
   selectSources,
   selectsDisabledSources,
   trackAnalysis,
@@ -290,6 +291,51 @@ describe('active filters', () => {
       const cleared = applyPatch(all, clearFilter(filter.key))
       expect(activeFilters(cleared).map((entry) => entry.key)).not.toContain(filter.key)
       expect(countActiveFilters(cleared)).toBe(patches.length - 1)
+    }
+  })
+})
+
+describe('reuseListingRows', () => {
+  const first: ListingRow = {
+    ...row('a', 'done'),
+    location: { lat: 48, lng: 16, precision: 'street' },
+    approximate: ['area_mismatch'],
+    area: {
+      sqm: 74,
+      kind: 'nutzflaeche',
+      source: 'listing',
+      page: null,
+      quote: null,
+      documentId: null,
+    },
+  }
+  const last = row('b', null)
+  const prior = [first, last]
+
+  it('keeps the row array for identical IPC answers, including nested data', () => {
+    expect(reuseListingRows(prior, structuredClone(prior))).toBe(prior)
+  })
+  it('reuses unchanged rows while following new order and membership', () => {
+    const next = row('c', 'running')
+    const result = reuseListingRows(prior, [structuredClone(last), next])
+    expect(result[0]).toBe(last)
+    expect(result[1]).toBe(next)
+    expect(reuseListingRows(prior, [])).toEqual([])
+    expect(reuseListingRows(prior, structuredClone([last, first]))).toEqual([last, first])
+  })
+  it('propagates new status, location, star, evidence and price details', () => {
+    for (const patch of [
+      { starred: true },
+      { location: null },
+      { area: null },
+      { analysisStale: true },
+      { schaetzwertEur: 271000 },
+      { approximate: [] },
+    ]) {
+      const changed = { ...first, ...patch }
+      const result = reuseListingRows(prior, [changed, structuredClone(last)])
+      expect(result[0]).toBe(changed)
+      expect(result[1]).toBe(last)
     }
   })
 })

@@ -103,11 +103,37 @@ describe('EdikteClient', () => {
 
   it('gives up after the last attempt', async () => {
     const { client, fetchMock } = setup({ maxAttempts: 3 })
-    fetchMock.mockImplementation(() => Promise.resolve(status(403)))
+    fetchMock.mockImplementation(() => Promise.resolve(status(429)))
     const assertion = expect(client.getText(PAGE)).rejects.toMatchObject({ code: 'rate_limited' })
     await vi.advanceTimersByTimeAsync(60_000)
     await assertion
     expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('does not repeat a refusal or delay the next source beyond the normal interval', async () => {
+    const { client, fetchMock } = setup()
+    fetchMock.mockResolvedValueOnce(status(403)).mockResolvedValueOnce(page('ok'))
+    const refused = expect(client.getJson(API)).rejects.toMatchObject({
+      code: 'rate_limited',
+      message: 'HTTP 403 from the site',
+    })
+    const next = client.getText(PAGE)
+    await vi.advanceTimersByTimeAsync(1000)
+    await refused
+    await expect(next).resolves.toBe('ok')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('honours an explicit Retry-After on a 403', async () => {
+    const { client, fetchMock } = setup()
+    fetchMock
+      .mockResolvedValueOnce(status(403, { 'retry-after': '5' }))
+      .mockResolvedValueOnce(json({ total: 0 }))
+    const result = client.getJson(API)
+    await vi.advanceTimersByTimeAsync(4999)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    await expect(result).resolves.toEqual({ total: 0 })
   })
 
   it('does not wait for a Retry-After beyond its limit', async () => {

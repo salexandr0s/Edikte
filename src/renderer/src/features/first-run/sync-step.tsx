@@ -27,7 +27,7 @@ export function SyncStep({
   const { t } = useTranslation()
   const [sourceMissing, setSourceMissing] = useState(false)
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5 short:gap-3">
       <SourceCheckboxes
         selected={sources}
         error={sourceMissing ? t('settings.data.sourcesRequired') : undefined}
@@ -39,7 +39,6 @@ export function SyncStep({
       />
       <BundeslandCheckboxes
         legend={t('settings.data.bundeslaender')}
-        help={t('settings.data.bundeslaenderHelp')}
         selected={bundeslaender}
         error={bundeslaender.length === 0 ? t('settings.data.bundeslaenderRequired') : undefined}
         onToggle={(land, checked) =>
@@ -51,7 +50,7 @@ export function SyncStep({
         description={t('settings.data.autoSyncHelp')}
         checked={autoSync}
         onCheckedChange={onAutoSyncChange}
-        className="border-t border-border pt-6"
+        className="border-t border-border pt-5 short:pt-3"
       />
     </div>
   )

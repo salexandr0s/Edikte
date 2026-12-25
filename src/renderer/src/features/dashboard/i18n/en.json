@@ -1,7 +1,7 @@
 {
   "dashboard": {
     "title": "Dashboard",
-    "description": "New opportunities from your saved searches.",
+    "description": "Properties that match your saved searches.",
     "searchLabel": "Saved search",
     "allSearches": "All saved searches",
     "viewAll": "View all",
@@ -12,12 +12,12 @@
     "updatedAt": "Results updated {{time}}",
     "counts": {
       "matching": "Matching properties",
-      "new": "New in 7 days",
-      "upcoming": "Auctions in 14 days",
+      "new": "New · last 7 days",
+      "upcoming": "Auctions · next 14 days",
       "starred": "Starred matches"
     },
-    "newTitle": "New opportunities",
-    "newDescription": "Newly discovered properties that match your saved searches.",
+    "newTitle": "New listings",
+    "newDescription": "Matches found in the last 7 days.",
     "upcomingTitle": "Upcoming auctions",
     "upcomingDescription": "Matching court auctions in the next 14 days.",
     "starredTitle": "Starred properties",

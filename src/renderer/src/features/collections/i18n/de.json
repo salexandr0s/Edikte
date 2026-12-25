@@ -34,6 +34,11 @@
     "analysisStale": "Analyse nicht mehr aktuell",
     "published": "Veröffentlicht {{date}}",
     "auction": "Versteigerung {{date}}",
-    "matches": "Passende Suchen: {{names}}"
+    "matches": "Passende Suchen: {{names}}",
+    "layout": "Ergebnisansicht",
+    "cards": "Kacheln",
+    "compare": "Vergleichen",
+    "noBid": "Kein Mindestgebot",
+    "date": "Termin oder Veröffentlichung"
   }
 }

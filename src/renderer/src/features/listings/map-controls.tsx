@@ -59,7 +59,7 @@ export function MapStatus({ geocode, withoutLocation, className }: MapStatusProp
 }
 
 const ZOOM_BUTTON =
-  'inline-flex size-8 items-center justify-center text-fg transition-colors duration-120 select-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none disabled:cursor-not-allowed disabled:text-fg-muted/50 disabled:hover:bg-transparent'
+  'inline-flex size-10 items-center justify-center text-fg transition-colors duration-120 select-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none disabled:cursor-not-allowed disabled:text-fg-muted/50 disabled:hover:bg-transparent'
 
 /** Zoom in and out, each disabled at its end of the tile layer's range. */
 export function ZoomButtons({ map }: { map: Leaflet.Map }) {
@@ -164,10 +164,10 @@ export function Attribution() {
   const { t } = useTranslation()
   const text = t('map.attribution')
   return (
-    <div className="edk-map-overlay right-12 bottom-3 left-3 flex pointer-events-none">
+    <div className="edk-map-overlay right-16 bottom-3 left-3 flex pointer-events-none">
       <p
         title={text}
-        className="pointer-events-auto max-w-full truncate rounded-full bg-surface/85 px-2.5 py-0.5 text-xs text-fg-muted"
+        className="pointer-events-auto max-w-full rounded-sm bg-surface/95 px-2 py-0.5 text-xs text-fg-muted"
       >
         {text}
       </p>
@@ -181,7 +181,7 @@ export function TilesFailedNotice({ onRetry }: { onRetry: () => void }) {
   return (
     <div
       role="alert"
-      className="edk-map-overlay bottom-16 left-1/2 flex -translate-x-1/2 items-center gap-3 rounded-md border border-border bg-surface-elevated py-2 pr-2 pl-4 text-sm whitespace-nowrap shadow-lg animate-pop-in"
+      className="edk-map-overlay bottom-16 left-1/2 flex w-max max-w-[90%] -translate-x-1/2 flex-wrap items-center gap-3 rounded-md border border-border bg-surface-elevated py-2 pr-2 pl-4 text-sm shadow-lg animate-pop-in"
     >
       <AlertCircleIcon className="shrink-0 text-warning-text" />
       <span>{t('map.tilesFailed')}</span>

@@ -6,6 +6,8 @@ import { AlertConfigSchema, type AlertConfig, type AlertRule } from '@shared/not
 import { Button } from '../../components/ui/button'
 import { Dialog } from '../../components/ui/dialog'
 import { Field, Input } from '../../components/ui/field'
+import { BellIcon, InfoIcon } from '../../components/ui/icons'
+import { SegmentedControl } from '../../components/ui/segmented-control'
 import { Select } from '../../components/ui/select'
 import { Spinner } from '../../components/ui/spinner'
 import { SwitchRow } from '../../components/ui/switch'
@@ -105,12 +107,18 @@ export function AlertDialog({ filter, onClose, onSaved, returnFocus }: AlertDial
 
   return (
     <Dialog
+      size="lg"
       open
       returnFocus={returnFocus}
       onOpenChange={(open) => {
         if (!open && !saving) onClose()
       }}
-      title={t('alerts.title')}
+      title={
+        <span className="flex items-center gap-2">
+          <BellIcon className="size-5 text-accent-text" />
+          {t('alerts.title')}
+        </span>
+      }
       description={name}
       footer={
         <>
@@ -123,8 +131,11 @@ export function AlertDialog({ filter, onClose, onSaved, returnFocus }: AlertDial
         </>
       }
     >
-      <div className="flex flex-col gap-5">
-        <SearchCriteriaSummary query={filter.query} />
+      <div className="flex flex-col gap-4 short:gap-3">
+        <div className="flex flex-col gap-2">
+          <h3 className="font-medium">{t('alerts.criteria')}</h3>
+          <SearchCriteriaSummary query={filter.query} />
+        </div>
         {(disabledSources.length > 0 || outsideRegions) && (
           <div className="flex flex-col gap-2 rounded-md border border-warning-subtle bg-warning-subtle/40 p-3 text-sm">
             <p>
@@ -172,81 +183,89 @@ export function AlertDialog({ filter, onClose, onSaved, returnFocus }: AlertDial
           <form
             id={formId}
             noValidate
-            className="flex flex-col gap-5"
+            className="flex flex-col gap-4 short:gap-3"
             onSubmit={(event) => {
               event.preventDefault()
               void save()
             }}
           >
             <SwitchRow
+              className="rounded-md border border-border p-4 has-[[data-state=checked]]:border-accent-subtle has-[[data-state=checked]]:bg-accent-soft"
               label={t('alerts.enabled')}
               description={t('alerts.enabledHelp')}
               checked={config.enabled}
               onCheckedChange={(enabled) => patch({ enabled })}
               disabled={saving}
             />
-            <Field label={t('alerts.frequency')}>
-              {(control) => (
-                <Select
-                  {...control}
-                  value={config.cadence}
-                  onValueChange={(cadence) => patch({ cadence })}
-                  disabled={!config.enabled || saving}
-                  options={[
-                    { value: 'after_sync', label: t('alerts.cadence.after_sync') },
-                    { value: 'daily', label: t('alerts.cadence.daily') },
-                    { value: 'weekly', label: t('alerts.cadence.weekly') },
-                  ]}
-                />
-              )}
-            </Field>
-            {config.cadence !== 'after_sync' && (
-              <div className="grid grid-cols-2 items-start gap-3">
-                {config.cadence === 'weekly' && (
-                  <Field label={t('alerts.weekday')}>
-                    {(control) => (
-                      <Select
-                        {...control}
-                        value={String(config.weekday)}
-                        onValueChange={(weekday) => patch({ weekday: Number(weekday) })}
-                        disabled={!config.enabled || saving}
-                        options={WEEKDAYS.map((day, index) => ({
-                          value: String(index + 1),
-                          label: t(`alerts.weekdays.${day}`),
-                        }))}
-                      />
+            {config.enabled && (
+              <>
+                <div className="flex flex-col gap-2">
+                  <span className="text-sm font-medium">{t('alerts.frequency')}</span>
+                  <SegmentedControl<AlertConfig['cadence']>
+                    aria-label={t('alerts.frequency')}
+                    fill
+                    value={config.cadence}
+                    onValueChange={(cadence) => patch({ cadence })}
+                    disabled={saving}
+                    segments={[
+                      { value: 'after_sync', label: t('alerts.cadence.after_sync') },
+                      { value: 'daily', label: t('alerts.cadence.daily') },
+                      { value: 'weekly', label: t('alerts.cadence.weekly') },
+                    ]}
+                  />
+                </div>
+                {config.cadence !== 'after_sync' && (
+                  <div className="grid items-start gap-3 sm:grid-cols-2">
+                    {config.cadence === 'weekly' && (
+                      <Field label={t('alerts.weekday')}>
+                        {(control) => (
+                          <Select
+                            {...control}
+                            value={String(config.weekday)}
+                            onValueChange={(weekday) => patch({ weekday: Number(weekday) })}
+                            disabled={saving}
+                            options={WEEKDAYS.map((day, index) => ({
+                              value: String(index + 1),
+                              label: t(`alerts.weekdays.${day}`),
+                            }))}
+                          />
+                        )}
+                      </Field>
                     )}
-                  </Field>
+                    <Field
+                      label={t('alerts.time')}
+                      help={t('alerts.timezone')}
+                      error={submitted && invalidTime ? t('alerts.invalidTime') : undefined}
+                    >
+                      {(control) => (
+                        <Input
+                          {...control}
+                          type="time"
+                          required
+                          value={config.time}
+                          onChange={(event) => patch({ time: event.target.value })}
+                          disabled={saving}
+                        />
+                      )}
+                    </Field>
+                  </div>
                 )}
-                <Field
-                  label={t('alerts.time')}
-                  help={t('alerts.timezone')}
-                  error={submitted && invalidTime ? t('alerts.invalidTime') : undefined}
-                >
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="time"
-                      required
-                      value={config.time}
-                      onChange={(event) => patch({ time: event.target.value })}
-                      disabled={!config.enabled || saving}
-                    />
-                  )}
-                </Field>
-              </div>
+                <SwitchRow
+                  label={t('alerts.desktop')}
+                  description={t('alerts.desktopHelp')}
+                  checked={config.desktopEnabled}
+                  onCheckedChange={(desktopEnabled) => patch({ desktopEnabled })}
+                  disabled={saving}
+                />
+              </>
             )}
-            <SwitchRow
-              label={t('alerts.desktop')}
-              description={t('alerts.desktopHelp')}
-              checked={config.desktopEnabled}
-              onCheckedChange={(desktopEnabled) => patch({ desktopEnabled })}
-              disabled={!config.enabled || saving}
-            />
-            <p className="rounded-md bg-bg-muted p-3 text-xs leading-relaxed text-fg-muted">
-              {t('alerts.discoveryHelp')}
-            </p>
-            <p className="text-xs text-fg-muted">{t('alerts.lifecycleHelp')}</p>
+            <div className="flex items-start gap-2 text-xs leading-normal text-fg-muted">
+              <InfoIcon className="mt-0.5 text-accent-text" />
+              <div className="flex flex-col gap-2">
+                <p>{t('alerts.discoveryHelp')}</p>
+                <p>{t('alerts.lifecycleHelp')}</p>
+              </div>
+            </div>
             {failure !== null && (
               <p role="alert" className="text-sm text-danger-text">
                 {t('alerts.saveFailed')} {t(`errors.${failure}`)}
