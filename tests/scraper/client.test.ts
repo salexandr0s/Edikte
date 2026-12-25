@@ -56,6 +56,34 @@ afterEach(() => {
 })
 
 describe('EdikteClient', () => {
+  it('finishes a Vienna-sized first import within a minute without overlapping reads', async () => {
+    const { client, fetchMock } = setup()
+    const courts = client.initialSyncSource()
+    const offers = client.initialSyncSource()
+    let active = 0
+    let peak = 0
+    let completed = 0
+    fetchMock.mockImplementation(async (url) => {
+      active += 1
+      peak = Math.max(peak, active)
+      // Some responses take longer than the fastest allowed interval.
+      await new Promise((resolve) => setTimeout(resolve, completed % 10 === 0 ? 160 : 100))
+      active -= 1
+      completed += 1
+      return url === API ? json({}) : page('ok')
+    })
+    // Both directories, then the offer details, court notices and short appraisals.
+    const reads = Promise.all([
+      courts.getText(PAGE),
+      ...Array.from({ length: 236 }, () => offers.getJson(API)),
+      ...Array.from({ length: 155 }, () => courts.getText(PAGE)),
+    ])
+    await vi.advanceTimersByTimeAsync(59_999)
+    expect(completed).toBe(392)
+    expect(peak).toBe(1)
+    await reads
+  })
+
   it('speeds up a healthy import and leaves a full second on each side of a download', async () => {
     const { client, fetchMock } = setup()
     const reader = client.initialSyncSource()
@@ -65,21 +93,23 @@ describe('EdikteClient', () => {
       times.push(Date.now() - started)
       return Promise.resolve(url === API ? json({}) : page('pdf'))
     })
-    const pages = Promise.all(Array.from({ length: 8 }, () => reader.getJson(API)))
+    const pages = Promise.all(Array.from({ length: 12 }, () => reader.getJson(API)))
     const download = client.limitedFetch(FILE)
     const next = reader.getJson(API)
-    await vi.advanceTimersByTimeAsync(4999)
+    await vi.advanceTimersByTimeAsync(3362)
     await pages
-    expect(times).toEqual([0, 1000, 2000, 2500, 3000, 3500, 3750, 4000])
+    expect(times).toEqual([0, 1000, 1500, 2000, 2250, 2500, 2750, 2875, 3000, 3125, 3250, 3362])
+    await vi.advanceTimersByTimeAsync(999)
+    expect(times).toHaveLength(12)
     await vi.advanceTimersByTimeAsync(1)
     await expect((await download).text()).resolves.toBe('pdf')
     await vi.advanceTimersByTimeAsync(999)
-    expect(times.at(-1)).toBe(5000)
+    expect(times.at(-1)).toBe(4362)
     await vi.advanceTimersByTimeAsync(1)
     await next
-    expect(times.at(-1)).toBe(6000)
-    expect(reader.requestCount).toBe(9)
-    expect(client.requestCount).toBe(9)
+    expect(times.at(-1)).toBe(5362)
+    expect(reader.requestCount).toBe(13)
+    expect(client.requestCount).toBe(13)
   })
 
   it('slows a queued read when the previous API response cannot be decoded', async () => {
@@ -87,14 +117,14 @@ describe('EdikteClient', () => {
     const reader = client.initialSyncSource()
     fetchMock.mockImplementation(() => Promise.resolve(json({})))
     const reads = Promise.all(Array.from({ length: 4 }, () => reader.getJson(API)))
-    await vi.advanceTimersByTimeAsync(2500)
+    await vi.advanceTimersByTimeAsync(2000)
     await reads
     fetchMock.mockResolvedValueOnce(
       new Response('{', { headers: { 'content-type': 'application/json' } }),
     )
     const malformed = expect(reader.getJson(API)).rejects.toMatchObject({ code: 'site_changed' })
     const next = reader.getJson(API)
-    await vi.advanceTimersByTimeAsync(1499)
+    await vi.advanceTimersByTimeAsync(1249)
     await malformed
     expect(fetchMock).toHaveBeenCalledTimes(5)
     await vi.advanceTimersByTimeAsync(1)
@@ -106,18 +136,19 @@ describe('EdikteClient', () => {
     const reader = client.initialSyncSource()
     fetchMock.mockImplementation(() => Promise.resolve(page('ok')))
     const initial = Promise.all(Array.from({ length: 7 }, () => reader.getText(PAGE)))
-    await vi.advanceTimersByTimeAsync(3750)
+    await vi.advanceTimersByTimeAsync(2750)
     await initial
     fetchMock.mockResolvedValueOnce(status(429, { 'retry-after': '5' }))
     const controller = new AbortController()
     const refused = expect(reader.getText(PAGE, controller.signal)).rejects.toMatchObject({
       code: 'cancelled',
     })
-    await vi.advanceTimersByTimeAsync(500)
+    await vi.advanceTimersByTimeAsync(125)
+    expect(fetchMock).toHaveBeenCalledTimes(8)
     controller.abort()
     await refused
     const next = Promise.all([reader.getText(PAGE), reader.getText(PAGE)])
-    await vi.advanceTimersByTimeAsync(4749)
+    await vi.advanceTimersByTimeAsync(4999)
     expect(fetchMock).toHaveBeenCalledTimes(8)
     await vi.advanceTimersByTimeAsync(1000)
     expect(fetchMock).toHaveBeenCalledTimes(9)
