@@ -83,12 +83,15 @@ globalThis.fetch = async (input) => {
   }
   if (url === base + '/990001') return Response.json(detail)
   const sample = rows.find((row) => url === base + '/' + row.id)
+  // Search also matches the category once details have loaded. Only the
+  // final offer should match "Mietshaus", independent of sync timing.
   if (sample)
     return Response.json(
       JSON.parse(
         JSON.stringify(detail)
           .replaceAll('990001', String(sample.id))
-          .replaceAll('Mietshaus mit sechs Wohnungen', 'Wohnung ' + sample.id),
+          .replaceAll('Mietshaus mit sechs Wohnungen', 'Wohnung ' + sample.id)
+          .replaceAll('Mietshaus, Gemischt genutztes Haus, Luftschloss', 'Eigentumswohnung'),
       ),
     )
   if (url === 'https://justizonline.gv.at/jop/' + report.fileUrl) {
