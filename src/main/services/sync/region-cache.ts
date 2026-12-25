@@ -11,7 +11,7 @@ import type { RegionHint } from '../../scraper/insolvency/site'
 const RegionCacheSchema = z.record(
   z.string().regex(INSOLVENCY_EDICT_ID_PATTERN),
   z.object({
-    bundesland: BundeslandSchema,
+    bundesland: BundeslandSchema.or(z.literal('abroad')),
     checkedAt: z.iso.datetime(),
     publishedAt: z.iso.date(),
     updatedAt: z.iso.date().nullable(),

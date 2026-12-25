@@ -1,6 +1,7 @@
 import { AppError } from '@shared/errors'
 import type { Bundesland } from '@shared/enums'
 import type { JsonSource } from '../client'
+import { labelKey } from '../site-text'
 import type { KnownEdict } from '../sync'
 import type { SiteRun, SyncListing, SyncSite } from '../sync-site'
 import { insolvencyDetailUrl, insolvencySearchUrl } from './api'
@@ -11,7 +12,7 @@ import { parseInsolvencySearchPage, type InsolvencySearchRow } from './search'
 
 /** Only the region and freshness of a published record survive a run. */
 export interface RegionHint {
-  bundesland: Bundesland
+  bundesland: Bundesland | 'abroad'
   checkedAt: string
   publishedAt: string
   updatedAt: string | null
@@ -45,11 +46,14 @@ export function createInsolvencySite(
         await source.getJson(insolvencyDetailUrl(row.recordNumber), run.signal),
         row.recordNumber,
       )
-      if (detail.bundesland === null) {
+      // The nationwide directory includes properties abroad. They have a
+      // country but no Austrian Bundesland, even in a healthy response.
+      const region = propertyRegion(detail)
+      if (region === null) {
         throw new AppError('site_changed', 'JustizOnline detail has no recognised Bundesland')
       }
       regions.set(row.id, {
-        bundesland: detail.bundesland,
+        bundesland: region,
         checkedAt: run.now().toISOString(),
         publishedAt: row.publishedAt,
         updatedAt: row.updatedAt,
@@ -104,6 +108,17 @@ export function createInsolvencySite(
   }
 }
 
+function propertyRegion(detail: InsolvencyDetail): RegionHint['bundesland'] | null {
+  if (detail.bundesland !== null) return detail.bundesland
+  // Land is a country selector on JustizOnline. Older notices can omit it.
+  if (
+    detail.country !== null &&
+    !['oesterreich', 'austria', 'at', 'aut'].includes(labelKey(detail.country))
+  )
+    return 'abroad'
+  return null
+}
+
 function needsPage(run: SiteRun, row: InsolvencySearchRow, known: KnownEdict | undefined): boolean {
   if (
     known === undefined ||
@@ -145,7 +160,7 @@ async function listRows(
     if (
       hint !== undefined &&
       !run.state.known.has(id) &&
-      !run.scope.includes(hint.bundesland) &&
+      (hint.bundesland === 'abroad' || !run.scope.includes(hint.bundesland)) &&
       row.publishedAt === hint.publishedAt &&
       row.updatedAt === hint.updatedAt &&
       (row.updatedAt ?? row.publishedAt) < viennaDay(hint.checkedAt) &&

@@ -26,7 +26,12 @@ interface ApiRow {
   updatedAt?: string
 }
 
-function detail(id: number, bundesland = 'Wien', publishedAt = '2026-10-01') {
+function detail(
+  id: number,
+  bundesland = 'Wien',
+  publishedAt = '2026-10-01',
+  country = 'Österreich',
+) {
   const section = (
     title: string,
     values: Record<string, string>,
@@ -51,6 +56,7 @@ function detail(id: number, bundesland = 'Wien', publishedAt = '2026-10-01') {
         }),
         section('Adressdaten, Beschreibung und Schätzwert', {
           PLZ: '1030',
+          Land: country,
           Bundesland: bundesland,
           Kurzbeschreibung: 'Wohnung',
           'Kategorie(n)': 'Eigentumswohnung',
@@ -243,6 +249,64 @@ describe('insolvency sync strategy', () => {
     expect(store.commits[0]?.summary.note).toContain('No property notices')
     expect(store.commits[0]?.removedIds).toEqual([])
   })
+
+  it('excludes properties abroad without reporting page errors on the first or next sync', async () => {
+    const { source, store } = setup([])
+    const regions = new Map<string, RegionHint>()
+    const abroad = row(990002)
+    const rows = [row(990001), abroad]
+    source.answer = (url) => {
+      if (url.search) return search(rows)
+      return url.pathname.endsWith('/990001')
+        ? detail(990001)
+        : detail(990002, '-', '2026-10-01', 'Deutschland')
+    }
+    const sync = () =>
+      runSync({
+        site: createInsolvencySite(source, regions),
+        store,
+        scope: ['wien', 'tirol'],
+        now: () => new Date('2026-11-10T08:00:00Z'),
+      })
+    expect(await sync()).toMatchObject({
+      status: 'ok',
+      listed: 1,
+      fetched: 1,
+      requests: 3,
+      note: null,
+    })
+    expect(regions.get('mv-990002')?.bundesland).toBe('abroad')
+    expect(store.commits[0]?.errors).toEqual([])
+    store.known.set('mv-990001', known(990001))
+    expect(await sync()).toMatchObject({
+      status: 'ok',
+      listed: 1,
+      fetched: 0,
+      requests: 1,
+      note: null,
+    })
+    abroad.updatedAt = '2026-11-09'
+    source.answer = (url) => (url.search ? search(rows) : detail(990002, 'Tirol'))
+    expect(await sync()).toMatchObject({
+      status: 'ok',
+      listed: 2,
+      fetched: 1,
+      requests: 2,
+      note: null,
+    })
+    expect(regions.get('mv-990002')?.bundesland).toBe('tirol')
+  })
+
+  it.each(['Österreich', 'Oesterreich', 'AT', 'Austria', '-'])(
+    'retains the page error for a missing region when Land is %s',
+    async (country) => {
+      const { source, store, sync } = setup([])
+      source.answer = (url) =>
+        url.search ? search([row(990001)]) : detail(990001, '-', '2026-10-01', country)
+      expect(await sync()).toMatchObject({ status: 'degraded', listed: 0, removed: 0 })
+      expect(store.commits[0]?.errors[0]).toContain('Bundesland')
+    },
+  )
 
   it('keeps existing offers on a 403 and can update them when access returns', async () => {
     const db = openDatabase(':memory:')

@@ -138,6 +138,8 @@ export interface InsolvencyDetail {
   /** Four digits, or null. */
   plz: string | null
   city: string | null
+  /** "Land" of the property, separate from the debtor's address. */
+  country: string | null
   /** "Bundesland" of the property, such as "Niederösterreich". */
   bundeslandName: string | null
   /** The app's code for `bundeslandName`; null when the name is missing or unknown. */
@@ -262,6 +264,7 @@ export function parseInsolvencyDetail(json: unknown, recordNumber: number): Inso
     street: property('Straße'),
     plz,
     city: property('Ort'),
+    country: property('Land'),
     bundeslandName,
     bundesland,
     title: property('Kurzbeschreibung'),

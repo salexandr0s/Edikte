@@ -126,9 +126,14 @@ describe.skipIf(process.env.EDIKTE_LIVE !== '1')(
           report(
             'live-region-counts',
             JSON.stringify({
-              nationwide: regions.size,
+              properties: regions.size,
+              abroad: [...regions.values()].filter((entry) => entry.bundesland === 'abroad').length,
               vienna: viennaOffers.length,
-              regions: new Set([...regions.values()].map((entry) => entry.bundesland)).size,
+              regions: new Set(
+                [...regions.values()]
+                  .map((entry) => entry.bundesland)
+                  .filter((region) => region !== 'abroad'),
+              ).size,
             }),
           )
           report(
@@ -269,6 +274,7 @@ describe.skipIf(process.env.EDIKTE_LIVE !== '1')(
           )
           expect(summaries.map((run) => run.source)).toEqual(['court_auction', 'insolvency_sale'])
           expect(summaries.map((run) => run.status)).toEqual(['ok', 'ok'])
+          expect(summaries.find((run) => run.source === 'insolvency_sale')?.note).toBeNull()
           expect(idleEvents).toBe(1)
           expect(downloads).toHaveLength(3)
           expect(

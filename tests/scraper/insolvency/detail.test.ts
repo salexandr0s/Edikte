@@ -65,6 +65,7 @@ describe('parseInsolvencyDetail on a record with every section', () => {
       plz: '3999',
       city: 'Musterstadt',
       bundeslandName: 'Niederösterreich',
+      country: 'Österreich',
       bundesland: 'noe',
       title: 'Mietshaus mit sechs Wohnungen',
       description:

@@ -49,6 +49,12 @@ describe('JustizOnline region cache', () => {
     }
   })
 
+  it('remembers a property outside Austria without recording its country', async () => {
+    const abroad = { ...hint, bundesland: 'abroad' } as const
+    await writeRegionCache(file, new Map([['mv-990002', abroad]]))
+    expect((await readRegionCache(file)).get('mv-990002')).toEqual(abroad)
+  })
+
   it('saves requests after a restart and downloads the record when its region is chosen', async () => {
     const db = openDatabase(':memory:')
     const sync = async (region: Bundesland) => {
