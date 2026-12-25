@@ -107,6 +107,36 @@ const reloads = (events: readonly string[]) =>
   events.filter((event) => event === 'listings:changed').length
 
 describe('sync service', () => {
+  it('limits acceleration to the first import of each source, including a cancelled start', async () => {
+    const { service, site, settings, advance } = setup()
+    const initial = new FakeSite()
+    initial.pages = site.pages
+    initial.sales = [990001]
+    Object.assign(site, { initialSyncSource: () => initial })
+    initial.hold = () => true
+    service.start({ full: true })
+    await vi.waitFor(() => expect(initial.waiting).toBe(1))
+    service.cancel()
+    await settled(service)
+    initial.release()
+    service.start({ full: false })
+    await settled(service)
+    expect(initial.requestCount).toBe(4)
+    expect(site.requestCount).toBe(0)
+    advance(HOUR)
+    settings.syncSources = ['court_auction', 'insolvency_sale']
+    service.start({ full: true })
+    await settled(service)
+    expect(initial.requestCount).toBe(6)
+    expect(site.requestCount).toBe(1)
+    settings.syncBundeslaender = ['wien', 'noe']
+    site.sales = initial.sales
+    service.start({ full: true })
+    await settled(service)
+    expect(initial.requestCount).toBe(6)
+    expect(service.status().lastRuns.map((run) => run.status)).toEqual(['ok', 'ok'])
+  })
+
   it('lets the user search, open and save a later result while the first page is still loading', async () => {
     const { db, site, service } = setup()
     site.pages = Array.from({ length: 8 }, (_, i) => sitePage(i + 1))

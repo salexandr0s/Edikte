@@ -45,8 +45,8 @@ export type SyncSettings = Pick<
 export interface SyncServiceDeps {
   db: AppDatabase
   regionCacheFile?: string
-  /** The app's shared client, so every request shares one rate limit. */
-  source: PageSource & JsonSource
+  /** Initial reads, ordinary reads and downloads use the same client queue. */
+  source: PageSource & JsonSource & { initialSyncSource?: () => PageSource & JsonSource }
   emit: EmitEvent
   readSettings: () => SyncSettings
   /** No automatic runs, as with EDIKTE_OFFLINE. Runs the user starts still work. */
@@ -169,11 +169,18 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
     try {
       for (const edictSource of sources) {
         if (signal.aborted) break
+        // A forced refresh or an expanded region is still a refresh. Only
+        // a first import (including a cancelled first attempt) may speed up.
+        const previous = lastFinishedRun(db, edictSource)
+        const firstImport =
+          previous === null ||
+          (previous.status === 'cancelled' && lastCompleteSyncAt(db, [], edictSource) === null)
+        const reader = firstImport && source.initialSyncSource ? source.initialSyncSource() : source
         if (edictSource === 'court_auction') {
-          await prepare(createAuctionSite(source), auctionListing)
+          await prepare(createAuctionSite(reader), auctionListing)
         } else {
           regions ??= deps.regionCacheFile ? await readRegionCache(deps.regionCacheFile) : new Map()
-          await prepare(createInsolvencySite(source, regions), offerListing(regions))
+          await prepare(createInsolvencySite(reader, regions), offerListing(regions))
         }
       }
       // Every prepared run must close, even after cancellation. Complete

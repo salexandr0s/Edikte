@@ -56,6 +56,75 @@ afterEach(() => {
 })
 
 describe('EdikteClient', () => {
+  it('speeds up a healthy import and leaves a full second on each side of a download', async () => {
+    const { client, fetchMock } = setup()
+    const reader = client.initialSyncSource()
+    const started = Date.now()
+    const times: number[] = []
+    fetchMock.mockImplementation((url) => {
+      times.push(Date.now() - started)
+      return Promise.resolve(url === API ? json({}) : page('pdf'))
+    })
+    const pages = Promise.all(Array.from({ length: 8 }, () => reader.getJson(API)))
+    const download = client.limitedFetch(FILE)
+    const next = reader.getJson(API)
+    await vi.advanceTimersByTimeAsync(4999)
+    await pages
+    expect(times).toEqual([0, 1000, 2000, 2500, 3000, 3500, 3750, 4000])
+    await vi.advanceTimersByTimeAsync(1)
+    await expect((await download).text()).resolves.toBe('pdf')
+    await vi.advanceTimersByTimeAsync(999)
+    expect(times.at(-1)).toBe(5000)
+    await vi.advanceTimersByTimeAsync(1)
+    await next
+    expect(times.at(-1)).toBe(6000)
+    expect(reader.requestCount).toBe(9)
+    expect(client.requestCount).toBe(9)
+  })
+
+  it('slows a queued read when the previous API response cannot be decoded', async () => {
+    const { client, fetchMock } = setup()
+    const reader = client.initialSyncSource()
+    fetchMock.mockImplementation(() => Promise.resolve(json({})))
+    const reads = Promise.all(Array.from({ length: 4 }, () => reader.getJson(API)))
+    await vi.advanceTimersByTimeAsync(2500)
+    await reads
+    fetchMock.mockResolvedValueOnce(
+      new Response('{', { headers: { 'content-type': 'application/json' } }),
+    )
+    const malformed = expect(reader.getJson(API)).rejects.toMatchObject({ code: 'site_changed' })
+    const next = reader.getJson(API)
+    await vi.advanceTimersByTimeAsync(1499)
+    await malformed
+    expect(fetchMock).toHaveBeenCalledTimes(5)
+    await vi.advanceTimersByTimeAsync(1)
+    await expect(next).resolves.toEqual({})
+  })
+
+  it('keeps the server deadline after cancellation and slows later import reads', async () => {
+    const { client, fetchMock } = setup()
+    const reader = client.initialSyncSource()
+    fetchMock.mockImplementation(() => Promise.resolve(page('ok')))
+    const initial = Promise.all(Array.from({ length: 7 }, () => reader.getText(PAGE)))
+    await vi.advanceTimersByTimeAsync(3750)
+    await initial
+    fetchMock.mockResolvedValueOnce(status(429, { 'retry-after': '5' }))
+    const controller = new AbortController()
+    const refused = expect(reader.getText(PAGE, controller.signal)).rejects.toMatchObject({
+      code: 'cancelled',
+    })
+    await vi.advanceTimersByTimeAsync(500)
+    controller.abort()
+    await refused
+    const next = Promise.all([reader.getText(PAGE), reader.getText(PAGE)])
+    await vi.advanceTimersByTimeAsync(4749)
+    expect(fetchMock).toHaveBeenCalledTimes(8)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(fetchMock).toHaveBeenCalledTimes(9)
+    await vi.advanceTimersByTimeAsync(1)
+    await expect(next).resolves.toEqual(['ok', 'ok'])
+  })
+
   it('sends one request per second with its User-Agent and decodes UTF-8', async () => {
     const { client, fetchMock } = setup()
     fetchMock.mockImplementation(() => Promise.resolve(page('Schätzwert')))
@@ -136,11 +205,22 @@ describe('EdikteClient', () => {
     await expect(result).resolves.toEqual({ total: 0 })
   })
 
-  it('does not wait for a Retry-After beyond its limit', async () => {
+  it('fails fast on a long Retry-After and pauses only that host', async () => {
     const { client, fetchMock } = setup()
-    fetchMock.mockResolvedValueOnce(status(503, { 'retry-after': '3600' }))
+    fetchMock
+      .mockResolvedValueOnce(status(503, { 'retry-after': '3600' }))
+      .mockResolvedValueOnce(json({}))
+      .mockResolvedValueOnce(page('ok'))
     await expect(client.getText(PAGE)).rejects.toMatchObject({ code: 'site_unavailable' })
+    await expect(client.initialSyncSource().getText(PAGE)).rejects.toMatchObject({
+      code: 'site_unavailable',
+    })
     expect(fetchMock).toHaveBeenCalledTimes(1)
+    const api = client.getJson(API)
+    await vi.advanceTimersByTimeAsync(1000)
+    await expect(api).resolves.toEqual({})
+    await vi.advanceTimersByTimeAsync(3_599_000)
+    await expect(client.getText(PAGE)).resolves.toBe('ok')
   })
 
   it('pauses after five failed requests and tries again after the cooldown', async () => {

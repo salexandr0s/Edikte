@@ -122,7 +122,7 @@ Um alle Daten zu löschen, beenden Sie Edikte und löschen den Ordner. Auf dem M
 
 ### Datenschutz
 
-- Edikte ruft die öffentlichen Versteigerungsseiten auf edikte.justiz.gv.at und die JSON-Schnittstelle hinter der öffentlichen Suche auf justizonline.gv.at ab, insgesamt höchstens eine Anfrage pro Sekunde.
+- Edikte ruft die öffentlichen Versteigerungsseiten auf edikte.justiz.gv.at und die JSON-Schnittstelle der öffentlichen Suche auf justizonline.gv.at nacheinander ab. Beim ersten Abgleich einer Quelle kann Edikte bei kurzen Antwortzeiten schrittweise auf bis zu vier Anfragen pro Sekunde erhöhen. Bei langsamen Antworten oder Fehlern verlängert die App die Wartezeit. Für spätere Abgleiche und Downloads gilt weiterhin höchstens eine Anfrage pro Sekunde.
 - Bei einem großen ersten Abgleich können Sie die Liste bereits durchsuchen, während Edikte Preise und Details ergänzt. Öffnen Sie ein Objekt, um es als Nächstes zu laden. Preis- und Flächenfilter sind erst nach Abschluss des Abgleichs vollständig.
 - Edikte liest bei jedem Abgleich das gesamte öffentliche Verzeichnis von JustizOnline. Für unveränderte Angebote enthält die App Prüfsummen mit dem zuvor geprüften Bundesland. Neue und geänderte Einträge prüft sie direkt in den Bekanntmachungen. Die lokale Datei `insolvency-regions.json` enthält nur die öffentliche Kennnummer, die Prüfsumme, das Bundesland oder den Vermerk „Ausland“ und die Datumsangaben.
 - Die Schuldnerfelder aus Insolvenzbekanntmachungen werden nicht gespeichert. Die Kontaktdaten der Insolvenzverwaltung und ihrer Stellvertretung sowie die Beschreibung des Objekts stehen in der Detailansicht.
@@ -288,7 +288,7 @@ To delete all data, quit Edikte and delete the folder. On a Mac, a keychain item
 
 ### Privacy
 
-- Edikte fetches the public auction pages on edikte.justiz.gv.at and the JSON API behind the public search on justizonline.gv.at, at most one request per second across both hosts.
+- Edikte reads the public auction pages on edikte.justiz.gv.at and the public search API on justizonline.gv.at one request at a time. During the first import from each source, Edikte gradually increases the rate to at most four requests per second if the site responds quickly. Slow responses and errors reduce the rate. Later syncs and downloads keep the limit of one request per second.
 - During a large initial sync you can search the list while prices and details load. Open a listing to load it next. Filters that depend on price or area are complete once the sync finishes.
 - Edikte reads the entire public JustizOnline index on each sync. This build includes checksums paired with the verified region for unchanged offers. New and changed offers are checked against the notices themselves. The local file `insolvency-regions.json` contains only the public record number, checksum, region or foreign status, and dates.
 - Debtor fields from insolvency notices are not stored. The detail view shows the administrator's and deputy's contact details and the property description.

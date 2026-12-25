@@ -1,5 +1,6 @@
 import { EDIKTE_HOST, JUSTIZONLINE_API_PATH, JUSTIZONLINE_HOST } from '@shared/edikte-codes'
 import { AppError, isAppError, type AppErrorCode } from '@shared/errors'
+import { InitialSyncPace } from './initial-sync-pace'
 import { siteUrl } from './site-text'
 
 /** What the sync runner needs from an HTTP client; tests pass a fake. */
@@ -23,7 +24,7 @@ export interface EdikteClientOptions {
   appVersion: string
   /** Defaults to Node's global fetch; tests inject a fake. */
   fetch?: typeof globalThis.fetch
-  /** Minimum time between the starts of two requests. */
+  /** A fixed interval overrides adaptive initial sync pacing. */
   minIntervalMs?: number
   /**
    * Time limit for one attempt at a page of edikte.justiz.gv.at, and for the
@@ -144,7 +145,8 @@ interface AttemptFailure {
 /**
  * Polite HTTP client for the two sites the app reads: the HTML pages of
  * edikte.justiz.gv.at and the JSON API of justizonline.gv.at. Both share one
- * queue and one pace: one request at a time, at most one per second in total.
+ * queue. Only a source's first import may increase its pace, and every
+ * request still waits for the previous response to finish.
  * Each host has a profile (what it answers with, its Accept header, its
  * timeout), and both get backoff with jitter on 429 and 5xx (honouring
  * Retry-After), a size cap and UTF-8 decoding. Failures are counted per host,
@@ -159,9 +161,11 @@ export class EdikteClient implements PageSource, JsonSource {
   readonly #fetch: typeof globalThis.fetch
   readonly #random: () => number
   readonly #userAgent: string
+  readonly #fixedInterval: boolean
   #requestCount = 0
   #queue: Promise<unknown> = Promise.resolve()
   #nextSlotAt = 0
+  #lastStartAt = -Infinity
   /** Failure state by host name, created with the first request to a host. */
   readonly #health = new Map<string, HostHealth>()
 
@@ -171,6 +175,7 @@ export class EdikteClient implements PageSource, JsonSource {
       Object.entries(rest).filter(([, value]) => value !== undefined),
     ) as Partial<Settings>
     this.#settings = { ...CLIENT_DEFAULTS, ...overrides }
+    this.#fixedInterval = options.minIntervalMs !== undefined
     this.#fetch = fetchImpl ?? ((input, init) => fetch(input, init))
     this.#random = random ?? Math.random
     this.#userAgent = userAgent(appVersion)
@@ -181,10 +186,29 @@ export class EdikteClient implements PageSource, JsonSource {
     return this.#requestCount
   }
 
+  /** One import can adjust only its own page reads. The queue, counter,
+   * throttling deadlines and download limits belong to the shared client. */
+  initialSyncSource(): PageSource & JsonSource {
+    if (this.#fixedInterval) return this
+    const pace = new InitialSyncPace()
+    const count = () => this.#requestCount
+    return {
+      get requestCount() {
+        return count()
+      },
+      getText: (url, signal) => this.#readText(url, signal, pace),
+      getJson: (url, signal) => this.#readJson(url, signal, pace),
+    }
+  }
+
   getText(url: string, signal?: AbortSignal): Promise<string> {
+    return this.#readText(url, signal)
+  }
+
+  #readText(url: string, signal?: AbortSignal, pace?: InitialSyncPace): Promise<string> {
     const target = siteUrl(url)
     if (target === null) return Promise.reject(refusedAddress(DOMINO_SITE))
-    return this.#enqueue(DOMINO_SITE, target, signal)
+    return this.#enqueue(DOMINO_SITE, target, signal, (text) => text, pace)
   }
 
   /**
@@ -192,16 +216,19 @@ export class EdikteClient implements PageSource, JsonSource {
    * parses the answer. Any other address is refused before a request is sent.
    */
   getJson(url: string, signal?: AbortSignal): Promise<unknown> {
+    return this.#readJson(url, signal)
+  }
+
+  #readJson(url: string, signal?: AbortSignal, pace?: InitialSyncPace): Promise<unknown> {
     const target = allowedUrl(JUSTIZONLINE_API, url)
     if (target === null) return Promise.reject(refusedAddress(JUSTIZONLINE_API))
-    return this.#enqueue(JUSTIZONLINE_API, target.toString(), signal).then(parseJson)
+    return this.#enqueue(JUSTIZONLINE_API, target.toString(), signal, parseJson, pace)
   }
 
   /**
-   * `fetch` in the same queue and at the same pace as page requests, for
-   * document downloads with GET. Failures count against the host of the
-   * address. A try that gets no response headers within that host's timeout
-   * is repeated after the backoff, up to `downloadAttempts` tries in all.
+   * Document downloads share the queue and always use the regular interval.
+   * Failures count against the download host. If response headers time out,
+   * retry after backoff, up to `downloadAttempts` tries in all.
    * Nothing of the body has been read by then, so a repeated try cannot
    * deliver data twice. The next request waits until this response's body has
    * been read, cancelled or has failed, or the request's signal aborts. Not
@@ -289,13 +316,12 @@ export class EdikteClient implements PageSource, JsonSource {
 
   /**
    * Counts a failed download against its host and moves the next request out
-   * by the backoff, or by Retry-After when that is longer, up to
-   * `maxRetryAfterMs`. The pace is shared, so the next request waits that long
-   * even when it goes to the other host.
+   * by the backoff. Longer server deadlines also apply to later reads.
    */
   #slowDown(health: HostHealth, code: AppErrorCode, retryAfter: number | null): void {
     this.#recordFailure(health, code)
-    const wait = Math.max(this.#backoffMs(health.consecutiveFailures), retryAfter ?? 0)
+    if (retryAfter !== null) this.#respectRetryAfter(health, code, retryAfter)
+    const wait = this.#backoffMs(health.consecutiveFailures)
     this.#nextSlotAt = Math.max(
       this.#nextSlotAt,
       Date.now() + Math.min(wait, this.#settings.maxRetryAfterMs),
@@ -307,30 +333,46 @@ export class EdikteClient implements PageSource, JsonSource {
    * queue up so requests never overlap, whoever makes them and whichever host
    * they go to.
    */
-  #enqueue(profile: HostProfile, url: string, signal: AbortSignal | undefined): Promise<string> {
-    const result = this.#queue.then(() => this.#getWithRetries(profile, url, signal))
+  #enqueue<T>(
+    profile: HostProfile,
+    url: string,
+    signal: AbortSignal | undefined,
+    decode: (body: string) => T,
+    pace?: InitialSyncPace,
+  ): Promise<T> {
+    const result = this.#queue.then(() => this.#getWithRetries(profile, url, signal, decode, pace))
     this.#queue = result.catch(() => undefined)
     return result
   }
 
-  async #getWithRetries(
+  async #getWithRetries<T>(
     profile: HostProfile,
     url: string,
     signal: AbortSignal | undefined,
-  ): Promise<string> {
+    decode: (body: string) => T,
+    pace?: InitialSyncPace,
+  ): Promise<T> {
     const health = this.#healthOf(profile.host)
     for (let attempt = 1; ; attempt += 1) {
       throwIfCancelled(signal)
       this.#ensureNotPaused(health)
-      await this.#waitForSlot(signal)
+      if (health.consecutiveFailures > 0) pace?.failure(profile.host)
+      await this.#waitForSlot(signal, pace?.spacingMs(profile.host))
+      const started = Date.now()
       try {
-        const text = await this.#attempt(profile, url, signal)
+        const answer = decode(await this.#attempt(profile, url, signal))
+        pace?.success(profile.host, Date.now() - started)
         health.consecutiveFailures = 0
-        return text
+        return answer
       } catch (error) {
         const failure = classifyFailure(error, profile.siteName)
+        pace?.failure(profile.host)
         if (failure.countsAsFailure) this.#recordFailure(health, failure.error.code)
         const delay = failure.retryAfterMs ?? this.#backoffMs(attempt)
+        // A cancelled or exhausted retry must not release another caller
+        // into a server's Retry-After window.
+        if (failure.retryAfterMs !== null)
+          this.#respectRetryAfter(health, failure.error.code, failure.retryAfterMs)
         if (
           !failure.retryable ||
           attempt >= this.#settings.maxAttempts ||
@@ -410,18 +452,36 @@ export class EdikteClient implements PageSource, JsonSource {
     }
   }
 
-  async #waitForSlot(signal: AbortSignal | undefined): Promise<void> {
-    const wait = this.#nextSlotAt - Date.now()
-    if (wait > 0) await sleep(wait, signal)
-    this.#nextSlotAt = Date.now() + this.#settings.minIntervalMs
+  async #waitForSlot(
+    signal: AbortSignal | undefined,
+    spacing = this.#settings.minIntervalMs,
+  ): Promise<void> {
+    // Keep the longer spacing on both sides of a download or ordinary sync.
+    const earliest = Math.max(this.#nextSlotAt, this.#lastStartAt + spacing)
+    while (Date.now() < earliest) await sleep(earliest - Date.now(), signal)
+    throwIfCancelled(signal)
+    this.#lastStartAt = Date.now()
+    this.#nextSlotAt = this.#lastStartAt + spacing
+  }
+
+  #respectRetryAfter(health: HostHealth, code: AppErrorCode, delay: number): void {
+    const deadline = Date.now() + delay
+    if (delay > this.#settings.maxRetryAfterMs) {
+      // An extended pause affects only the host that asked for it.
+      health.pausedUntil = Math.max(health.pausedUntil, deadline)
+      health.pauseCode = code
+    } else {
+      this.#nextSlotAt = Math.max(this.#nextSlotAt, deadline)
+    }
   }
 
   #ensureNotPaused(health: HostHealth): void {
-    if (
-      health.consecutiveFailures >= this.#settings.breakerThreshold &&
-      Date.now() < health.pausedUntil
-    ) {
-      throw new AppError(health.pauseCode, 'Requests paused after repeated failures')
+    if (Date.now() < health.pausedUntil) {
+      const reason =
+        health.consecutiveFailures >= this.#settings.breakerThreshold
+          ? 'Requests paused after repeated failures'
+          : 'Requests paused by the site'
+      throw new AppError(health.pauseCode, reason)
     }
   }
 
