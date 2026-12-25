@@ -156,6 +156,29 @@ function row(id: number, publishedAt = '2026-10-01'): ApiRow {
 }
 
 describe('insolvency sync strategy', () => {
+  it('rechecks a known notice when its address changes without an update date', async () => {
+    const address = { info: '1030 Wien, Österreich' }
+    const entry = {
+      ...row(990001),
+      primaryInfos: { values: [{ info: 'Wohnung' }, address] },
+    }
+    const { source, store } = setup([entry])
+    const site = createInsolvencySite(source)
+    const sync = () =>
+      runSync({
+        site,
+        store,
+        scope: ['wien'],
+        now: () => new Date('2026-11-10T08:00:00Z'),
+      })
+    expect(await sync()).toMatchObject({ listed: 1, fetched: 1 })
+    store.known.set('mv-990001', known(990001))
+    expect(await sync()).toMatchObject({ listed: 1, fetched: 0 })
+    address.info = '6020 Innsbruck, Österreich'
+    source.answer = (url) => (url.search ? search([entry]) : detail(entry.id, 'Tirol'))
+    expect(await sync()).toMatchObject({ listed: 0, requests: 2, removed: 1 })
+  })
+
   it('reads one index for several Länder and saves only matching properties', async () => {
     const { source, store } = setup([])
     const regions = new Map<string, RegionHint>()

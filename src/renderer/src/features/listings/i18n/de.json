@@ -179,6 +179,8 @@
     "last": "Letzte Synchronisierung: {{time}}",
     "unavailable": "Synchronisierungsstatus nicht verfügbar: {{reason}}",
     "starting": "Synchronisierung startet",
+    "browseNow": "Sie können die Objekte bereits durchsuchen",
+    "loadingDetails": "Preise und Details werden noch geladen. Öffnen Sie ein Objekt, um es als Nächstes zu laden.",
     "cancelling": "Wird abgebrochen …",
     "progress": "{{done}} von {{total}}",
     "progressLabel": "Fortschritt der Synchronisierung",

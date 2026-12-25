@@ -4,6 +4,7 @@ import { AppError } from '@shared/errors'
 import { INVOKE_CHANNELS } from '@shared/ipc-channels'
 import type { AppDatabase } from '../db/client'
 import { getListing, queryListings } from '../db/listing-store'
+import { resolveCaseKey, resolvePreview } from '../db/listing-previews'
 import { getDashboard } from '../db/dashboard-store'
 import { queryListingCollection } from '../db/collection-store'
 import { createNotificationStore } from '../db/notification-store'
@@ -74,10 +75,14 @@ export function registerIpcHandlers(router: IpcRouter, services: IpcServices): v
   router.handle('notifications:testDesktop', () => notifications.testDesktop())
   router.handle('notifications:pendingOpen', () => notifications.pendingOpen())
   router.handle('notifications:ackOpen', ({ id }) => notifications.ackOpen(id))
-  router.handle('listings:get', ({ id }) => getListing(db, id))
+  router.handle('listings:get', async ({ id }) => {
+    await resolvePreview(db, id)
+    return getListing(db, id)
+  })
   router.handle('geocode:run', () => geocode.run())
-  router.handle('userState:update', (request) => {
-    const state = updateUserState(db, request)
+  router.handle('userState:update', async (request) => {
+    const caseKey = await resolveCaseKey(db, request.caseKey)
+    const state = updateUserState(db, { ...request, caseKey })
     emit('listings:changed', { edictIds: null })
     return state
   })

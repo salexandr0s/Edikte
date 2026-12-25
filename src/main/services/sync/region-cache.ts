@@ -6,7 +6,7 @@ import { BundeslandSchema } from '@shared/enums'
 import { log } from '../../log'
 import type { RegionHint } from '../../scraper/insolvency/site'
 
-// Keep only the public record ID, region and dates. A missing or unreadable
+// Keep only the public record ID, version fingerprint, region and dates. A missing or unreadable
 // cache costs extra lookups but never prevents a sync.
 const RegionCacheSchema = z.record(
   z.string().regex(INSOLVENCY_EDICT_ID_PATTERN),
@@ -15,6 +15,10 @@ const RegionCacheSchema = z.record(
     checkedAt: z.iso.datetime(),
     publishedAt: z.iso.date(),
     updatedAt: z.iso.date().nullable(),
+    fingerprint: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{43}$/)
+      .optional(),
   }),
 )
 

@@ -92,6 +92,7 @@ export function ListingsScreen() {
       <div className={expanded ? 'hidden' : 'contents'}>
         <PageHeader
           title={t('listings.title')}
+          description={sync.status?.browsing ? t('sync.loadingDetails') : undefined}
           titleId={titleId}
           count={
             listing.page && (

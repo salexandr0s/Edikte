@@ -4,7 +4,7 @@ import { AppError, isAppError, type AppErrorCode } from '@shared/errors'
 import type { DocumentLink } from './detail'
 import type { EdictRecord } from './edict-record'
 import { exceedsShare } from './health'
-import type { ChangedPage, PageResult, SiteRun, SyncRow, SyncSite } from './sync-site'
+import type { ChangedPage, PageResult, SiteRun, SyncListing, SyncRow, SyncSite } from './sync-site'
 
 const FULL_SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000
 const FAILED_PAGE_LIMIT = 0.2
@@ -110,6 +110,18 @@ interface RunResult {
 export async function runSync<Row extends SyncRow, Page>(
   options: SyncOptions<Row, Page>,
 ): Promise<SyncRunSummary> {
+  return (await prepareSync(options)).finish()
+}
+
+/** Capture the index once. On first launch the service can read both
+ * directories before either source starts fetching individual notices. */
+export async function prepareSync<Row extends SyncRow, Page>(
+  options: SyncOptions<Row, Page>,
+): Promise<{
+  run: SiteRun
+  listing: SyncListing<Row> | null
+  finish: () => Promise<SyncRunSummary>
+}> {
   const { site, store, signal, onProgress } = options
   const now = options.now ?? (() => new Date())
   const scope = [...new Set(options.scope)]
@@ -130,7 +142,7 @@ export async function runSync<Row extends SyncRow, Page>(
     requests: 0,
     note: null,
   }
-  const requestsAtStart = site.requestCount
+  let requestsAtStart = site.requestCount
   const errors: string[] = []
   const report = (phase: Phase, done: number, total: number): void => {
     summary.requests = site.requestCount - requestsAtStart
@@ -147,39 +159,57 @@ export async function runSync<Row extends SyncRow, Page>(
     report,
     attempt: (label, read) => readPage(signal, errors, label, read),
   }
-  let result: RunResult | null = null
-  let failureCode: AppErrorCode | null = null
+  let listing: SyncListing<Row> | null = null
+  let listFailure: unknown
   try {
     throwIfCancelled(signal)
-    result = await executeRun(run, site, summary)
+    listing = await site.list(run)
   } catch (error) {
-    const failure = toAppError(error)
-    summary.status = failure.code === 'cancelled' ? 'cancelled' : 'failed'
-    summary.note = failure.code === 'cancelled' ? null : `${failure.code}: ${failure.message}`
-    if (failure.code !== 'cancelled') failureCode = failure.code
+    listFailure = error
   }
-  const finishedAt = now().toISOString()
-  const writes = result !== null && result.degradedNote === null ? result : null
-  if (result !== null) {
-    summary.status = writes === null ? 'degraded' : 'ok'
-    summary.note = result.degradedNote ?? result.note
+  const afterList = site.requestCount
+  return {
+    run,
+    listing,
+    finish: async () => {
+      // The other source may have used the shared client while we waited.
+      requestsAtStart += site.requestCount - afterList
+      let result: RunResult | null = null
+      let failureCode: AppErrorCode | null = null
+      try {
+        throwIfCancelled(signal)
+        if (listing === null) throw listFailure
+        result = await executeRun(run, site, summary, listing)
+      } catch (error) {
+        const failure = toAppError(error)
+        summary.status = failure.code === 'cancelled' ? 'cancelled' : 'failed'
+        summary.note = failure.code === 'cancelled' ? null : `${failure.code}: ${failure.message}`
+        if (failure.code !== 'cancelled') failureCode = failure.code
+      }
+      const finishedAt = now().toISOString()
+      const writes = result !== null && result.degradedNote === null ? result : null
+      if (result !== null) {
+        summary.status = writes === null ? 'degraded' : 'ok'
+        summary.note = result.degradedNote ?? result.note
+      }
+      summary.finishedAt = finishedAt
+      summary.requests = site.requestCount - requestsAtStart
+      summary.changed = writes?.upserts.length ?? 0
+      summary.removed = writes?.removedIds.length ?? 0
+      await store.commitRun({
+        summary: { ...summary },
+        failureCode,
+        errors: errors.slice(0, MAX_ERRORS),
+        upserts: writes?.upserts ?? [],
+        seenIds: writes?.seenIds ?? [],
+        unchangedIds: writes?.unchangedIds ?? [],
+        retryIds: writes?.retryIds ?? [],
+        removedIds: writes?.removedIds ?? [],
+        at: finishedAt,
+      })
+      return summary
+    },
   }
-  summary.finishedAt = finishedAt
-  summary.requests = site.requestCount - requestsAtStart
-  summary.changed = writes?.upserts.length ?? 0
-  summary.removed = writes?.removedIds.length ?? 0
-  await store.commitRun({
-    summary: { ...summary },
-    failureCode,
-    errors: errors.slice(0, MAX_ERRORS),
-    upserts: writes?.upserts ?? [],
-    seenIds: writes?.seenIds ?? [],
-    unchangedIds: writes?.unchangedIds ?? [],
-    retryIds: writes?.retryIds ?? [],
-    removedIds: writes?.removedIds ?? [],
-    at: finishedAt,
-  })
-  return summary
 }
 
 function chooseKind<Row extends SyncRow, Page>(
@@ -203,8 +233,8 @@ async function executeRun<Row extends SyncRow, Page>(
   run: SiteRun,
   site: SyncSite<Row, Page>,
   summary: SyncRunSummary,
+  listing: SyncListing<Row>,
 ): Promise<RunResult> {
-  const listing = await site.list(run)
   summary.listed = listing.rows.size
   const listTotal = listing.pageCount ?? run.scope.length
   run.report('list', listTotal, listTotal)

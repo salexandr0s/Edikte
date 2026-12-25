@@ -291,6 +291,22 @@ function applyCommit(db: AppDatabase, commit: SyncCommit): void {
   })
 }
 
+/** A user opened an index result while its source is still syncing. Only
+ * insert a new, fully read notice. A concurrent sync always wins. */
+export function saveOpenedNotice(db: AppDatabase, write: EdictWrite): string {
+  return db.transaction((tx) => {
+    const current = tx
+      .select({ caseKey: edicts.caseKey })
+      .from(edicts)
+      .where(eq(edicts.id, write.edict.id))
+      .get()
+    if (current) return current.caseKey
+    const keys = loadCanonicalCaseKeys(db)
+    upsertEdict(tx, db, write, write.edict.fetchedAt, keys)
+    return keys.get(write.edict.caseKey) ?? write.edict.caseKey
+  })
+}
+
 /**
  * Inserts or replaces the edict, keeping the stored firstSeenAt, and adds
  * document links it does not know yet. Missing links are retired; returning

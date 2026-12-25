@@ -36,6 +36,7 @@ import {
   userState,
 } from './schema'
 import { readSettings } from './settings-store'
+import { visiblePreviews } from './listing-previews'
 
 // The listing read model. A query loads each source table once and joins in
 // memory: a few thousand edicts take a handful of queries, never one per row.
@@ -241,6 +242,15 @@ function loadListingRows(
       ),
     )
     .all()
+  if (!options.allScopes && !options.includeRemoved) {
+    const previews = visiblePreviews(db, scope, enabledSources)
+    if (previews.length > 0) {
+      const saved = new Set(rows.map((row) => row.id))
+      for (const preview of previews) {
+        if (!saved.has(preview.id)) rows.push({ ...preview, starred: null, hidden: null })
+      }
+    }
+  }
   if (rows.length === 0) return []
   type CaseRow = (typeof rows)[number]
   const cases = new Map<string, [CaseRow, ...CaseRow[]]>()

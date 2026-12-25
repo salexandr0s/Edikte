@@ -192,10 +192,9 @@ test('syncs and searches an insolvency offer, downloads its report and extracts 
     await window.getByRole('checkbox', { name: 'Auctions', exact: true }).click()
     await button('Continue').click()
     await button('Sync now').click()
-    await expect(window.getByText('Complete', { exact: true }).first()).toBeVisible({
-      timeout: 15000,
-    })
-    await button('Listings').click()
+    await expect(window.getByText('You can browse listings now')).toBeVisible()
+    await button('Browse listings').first().click()
+    await expect(window.getByRole('table').locator('tbody tr')).toHaveCount(15)
     const search = window.getByRole('searchbox')
     await search.fill('AbsentXYZ')
     await expect(window.getByText('No listings match these filters', { exact: true })).toBeVisible()
@@ -208,6 +207,11 @@ test('syncs and searches an insolvency offer, downloads its report and extracts 
     await report.getByRole('button', { name: 'Download', exact: true }).click()
     await expect(report).toContainText('Downloaded', { timeout: 20000 })
     await expect(report).toContainText('2 pages')
+    const status = await window.evaluate(async () => {
+      const bridge = (globalThis as unknown as { edikte: EdikteBridge }).edikte
+      return bridge.invoke('sync:status')
+    })
+    expect(status).toMatchObject({ ok: true, data: { state: 'running', browsing: true } })
 
     const client = new Database(path.join(userDataDir, 'edikte.sqlite'), { readonly: true })
     try {

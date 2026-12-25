@@ -3,6 +3,8 @@ import { ListingQuerySchema, SyncStatusSchema, type SyncStatus } from '@shared/d
 import { AppError, isAppError } from '@shared/errors'
 import { openDatabase, type AppDatabase } from '../../../src/main/db/client'
 import { getListing, queryListings } from '../../../src/main/db/listing-store'
+import { resolveCaseKey, resolvePreview } from '../../../src/main/db/listing-previews'
+import { updateUserState } from '../../../src/main/db/user-store'
 import { syncRuns } from '../../../src/main/db/schema'
 import { lastFinishedRun } from '../../../src/main/db/sync-store'
 import type { EmitEvent } from '../../../src/main/ipc/events'
@@ -105,6 +107,68 @@ const reloads = (events: readonly string[]) =>
   events.filter((event) => event === 'listings:changed').length
 
 describe('sync service', () => {
+  it('lets the user search, open and save a later result while the first page is still loading', async () => {
+    const { db, site, service } = setup()
+    site.pages = Array.from({ length: 8 }, (_, i) => sitePage(i + 1))
+    site.hold = (url) => url.includes(idOf(1))
+    service.start({ full: true })
+    await vi.waitFor(() => expect(site.waiting).toBe(1))
+    expect(service.status().browsing).toBe(true)
+    const list = () => queryListings(db, ListingQuerySchema.parse({}))
+    expect(list().rows).toHaveLength(8)
+    const search = queryListings(db, ListingQuerySchema.parse({ text: 'Top 7' }))
+    expect(search.rows.map((r) => r.id)).toEqual([idOf(7)])
+    const [caseKey] = await Promise.all([
+      resolveCaseKey(db, search.rows[0]!.caseKey),
+      resolvePreview(db, idOf(7)),
+    ])
+    expect(site.requestCount).toBe(3)
+    expect(getListing(db, idOf(7)).documents).toHaveLength(1)
+    updateUserState(db, { caseKey, starred: true, notes: 'saved while loading' })
+    expect(list().rows).toHaveLength(8)
+    site.release()
+    await settled(service)
+    expect(site.requestCount).toBe(9)
+    expect(list().rows).toHaveLength(8)
+    expect(list().rows.find((row) => row.id === idOf(7))?.starred).toBe(true)
+    expect(service.status().lastRuns[0]).toMatchObject({ status: 'ok', listed: 8, requests: 9 })
+  })
+
+  it('removes temporary rows on cancellation and keeps an explicitly opened property', async () => {
+    const { db, site, service } = setup()
+    site.pages = Array.from({ length: 6 }, (_, i) => sitePage(i + 1))
+    site.hold = (url) => url.includes(idOf(1))
+    service.start({ full: true })
+    await vi.waitFor(() => expect(site.waiting).toBe(1))
+    const ids = () => queryListings(db, ListingQuerySchema.parse({})).rows.map((r) => r.id)
+    expect(ids()).toHaveLength(6)
+    await resolvePreview(db, idOf(5))
+    service.cancel()
+    await settled(service)
+    expect(ids()).toEqual([idOf(5)])
+    expect(service.status().lastRuns[0]?.status).toBe('cancelled')
+    site.release()
+    service.start({ full: false })
+    await settled(service)
+    expect(ids()).toHaveLength(6)
+  })
+
+  it('reads both indexes before details and closes both runs on cancellation', async () => {
+    const { db, site, settings, service } = setup()
+    settings.syncSources = ['court_auction', 'insolvency_sale']
+    site.pages = Array.from({ length: 8 }, (_, i) => sitePage(i + 1))
+    site.sales = [990001, 990002, 990003, 990004, 990005]
+    site.hold = (url) => url.endsWith('/990001')
+    service.start({ full: true })
+    await vi.waitFor(() => expect(site.waiting).toBe(1))
+    expect(site.requestCount).toBe(3)
+    expect(queryListings(db, ListingQuerySchema.parse({})).rows).toHaveLength(8)
+    service.cancel()
+    await settled(service)
+    expect(service.status().lastRuns.map((run) => run.status)).toEqual(['cancelled', 'cancelled'])
+    expect(queryListings(db, ListingQuerySchema.parse({})).rows).toEqual([])
+  })
+
   it('keeps one running pass across sources and preserves a successful source after a failure', async () => {
     const { db, site, settings, service, progress, advance } = setup()
     settings.syncSources = ['insolvency_sale', 'court_auction']

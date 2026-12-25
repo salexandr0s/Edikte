@@ -179,6 +179,8 @@
     "last": "Last sync: {{time}}",
     "unavailable": "Sync status unavailable: {{reason}}",
     "starting": "Starting sync",
+    "browseNow": "You can browse listings now",
+    "loadingDetails": "Prices and details are still loading. Open a listing to load it next.",
     "cancelling": "Stopping…",
     "progress": "{{done}} of {{total}}",
     "progressLabel": "Sync progress",

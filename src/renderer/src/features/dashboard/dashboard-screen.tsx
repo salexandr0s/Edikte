@@ -93,6 +93,20 @@ export function DashboardScreen() {
         actions={!firstImport && <SyncBar sync={sync} sources={settings.syncSources} />}
       />
 
+      {sync.status?.browsing && !firstImport && (
+        <section
+          className={cx(TILE, 'flex flex-wrap items-center justify-between gap-3 px-4 py-3')}
+        >
+          <div className="flex min-w-0 flex-1 basis-72 flex-col gap-1">
+            <h2 className="text-sm font-semibold text-fg">{t('sync.browseNow')}</h2>
+            <p className="text-sm text-fg-muted">{t('sync.loadingDetails')}</p>
+          </div>
+          <Button size="sm" onClick={() => navigate({ screen: 'listings' })}>
+            {t('dashboard.browse')}
+            <ArrowRightIcon className="ml-1.5" />
+          </Button>
+        </section>
+      )}
       {firstImport && (
         <section
           className={cx(

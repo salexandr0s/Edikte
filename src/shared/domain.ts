@@ -315,6 +315,8 @@ export const SyncRunDetailSchema = SyncRunSummarySchema.extend({
 export type SyncRunDetail = z.infer<typeof SyncRunDetailSchema>
 
 export const SyncStatusSchema = z.object({
+  /** A large directory is already available while details load. */
+  browsing: z.boolean().optional(),
   state: z.enum(['idle', 'running', 'cancelling']),
   phase: z.enum(['list', 'details', 'kurzgutachten']).nullable(),
   done: z.number().int().nonnegative(),

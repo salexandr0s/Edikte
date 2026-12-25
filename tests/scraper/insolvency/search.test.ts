@@ -60,6 +60,7 @@ describe('parseInsolvencySearchPage', () => {
     expect(page.rows).toEqual([
       {
         recordNumber: 990001,
+        summary: null,
         id: 'mv-990001',
         publishedAt: '2026-11-02',
         updatedAt: '2026-11-05',
@@ -68,6 +69,7 @@ describe('parseInsolvencySearchPage', () => {
       },
       {
         recordNumber: 990002,
+        summary: null,
         id: 'mv-990002',
         publishedAt: '2026-10-20',
         updatedAt: null,
@@ -76,6 +78,7 @@ describe('parseInsolvencySearchPage', () => {
       },
       {
         recordNumber: 990003,
+        summary: null,
         id: 'mv-990003',
         publishedAt: '2026-09-14',
         updatedAt: '2026-09-30',

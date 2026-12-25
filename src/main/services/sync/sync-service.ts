@@ -2,9 +2,13 @@ import type { Settings, SyncRunSummary, SyncStatus } from '@shared/domain'
 import { EdictSourceSchema, type Bundesland, type EdictSource } from '@shared/enums'
 import { AppError } from '@shared/errors'
 import type { AppDatabase } from '../../db/client'
+import { startPreviews, endPreviews } from '../../db/listing-previews'
+import type { ListingEdict } from '../../db/records'
+import { auctionListing, offerListing, showInitialList } from './initial-list'
 import {
   closeOpenRuns,
   createSyncStore,
+  lastCompleteSyncAt,
   lastFinishedRun,
   loadSyncSchedule,
 } from '../../db/sync-store'
@@ -14,7 +18,7 @@ import { createAuctionSite } from '../../scraper/auction-site'
 import type { JsonSource, PageSource } from '../../scraper/client'
 import { createInsolvencySite, type RegionHint } from '../../scraper/insolvency/site'
 import { readRegionCache, writeRegionCache } from './region-cache'
-import { runSync } from '../../scraper/sync'
+import { prepareSync } from '../../scraper/sync'
 import type { SyncRow, SyncSite } from '../../scraper/sync-site'
 
 const MINUTE_MS = 60 * 1000
@@ -101,37 +105,80 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
     signal: AbortSignal,
   ) => {
     let changed = false
-    const runSite = <Row extends SyncRow, Page>(site: SyncSite<Row, Page>) =>
-      runSync({
+    const previews = startPreviews(db)
+    const refresh = (edictIds: string[] | null = null) => {
+      changed = true
+      if (!disposed) emit('listings:changed', { edictIds })
+    }
+    const queued: Array<() => Promise<void>> = []
+    const newOffers =
+      sources.includes('insolvency_sale') &&
+      lastCompleteSyncAt(db, scope, 'insolvency_sale') === null
+    const prepare = async <Row extends SyncRow, Page>(
+      site: SyncSite<Row, Page>,
+      describe: (row: Row, page?: Page) => ListingEdict | null,
+    ) => {
+      const prepared = await prepareSync({
         site,
         store,
         scope,
         signal,
         forceFull: full,
         now,
-        onProgress: (progress) => {
+        onProgress: (progress) =>
           publish({
             ...progress,
             state: signal.aborted ? 'cancelling' : 'running',
             lastRuns: current.lastRuns,
-          })
-        },
+            ...(previews.size > 0 ? { browsing: true } : {}),
+          }),
       })
+      const { run, listing } = prepared
+      const finish = async () => {
+        const summary = await prepared.finish()
+        if (site.source === 'insolvency_sale' && deps.regionCacheFile && regions) {
+          await writeRegionCache(deps.regionCacheFile, regions)
+        }
+        changed ||= summary.status === 'ok'
+        let cleared = false
+        for (const [id, preview] of previews) {
+          if (preview.listing.source === site.source) {
+            previews.delete(id)
+            cleared = true
+          }
+        }
+        if (cleared) refresh()
+        publish({ ...current, lastRuns: lastRuns() })
+      }
+      // Read a newly enabled directory before processing a long refresh
+      // of the other source. Existing results keep their atomic refresh.
+      const initial = run.state.lastOkFullRunStartedAt === null
+      if (
+        listing &&
+        !listing.incomplete &&
+        listing.rows.size >= 5 &&
+        (initial || (site.source === 'court_auction' && newOffers)) &&
+        !signal.aborted
+      ) {
+        if (initial) showInitialList(db, previews, site, run, listing, describe, refresh)
+        queued.push(finish)
+      } else {
+        await finish()
+      }
+    }
     try {
       for (const edictSource of sources) {
         if (signal.aborted) break
-        let summary: SyncRunSummary
         if (edictSource === 'court_auction') {
-          summary = await runSite(createAuctionSite(source))
+          await prepare(createAuctionSite(source), auctionListing)
         } else {
           regions ??= deps.regionCacheFile ? await readRegionCache(deps.regionCacheFile) : new Map()
-          summary = await runSite(createInsolvencySite(source, regions))
-          if (deps.regionCacheFile) await writeRegionCache(deps.regionCacheFile, regions)
+          await prepare(createInsolvencySite(source, regions), offerListing(regions))
         }
-        changed ||= summary.status === 'ok'
-        // Keep the pass running while exposing each source's finished result.
-        publish({ ...current, lastRuns: lastRuns() })
       }
+      // Every prepared run must close, even after cancellation. Complete
+      // properties with unknown regions before reading extra auction reports.
+      for (const finish of queued.reverse()) await finish()
     } catch (error) {
       // runSync handles site errors itself; what reaches here is a storage error.
       log.error('sync', 'The sync could not be stored', error)
@@ -147,6 +194,7 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
         log.error('sync', 'The failed sync could not be closed', cleanupError)
       }
     } finally {
+      endPreviews(db)
       let finishedRuns = current.lastRuns
       try {
         finishedRuns = lastRuns()

@@ -8,6 +8,7 @@ import { insolvencyDetailUrl, insolvencySearchUrl } from './api'
 import { parseInsolvencyDetail, type InsolvencyDetail } from './detail'
 import { buildInsolvencyRecord, insolvencyContentHash } from './edict-record'
 import { INSOLVENCY_PARSER_VERSION } from './parser-version'
+import { verifiedRegion } from './region-snapshot'
 import { parseInsolvencySearchPage, type InsolvencySearchRow } from './search'
 
 /** Only the region and freshness of a published record survive a run. */
@@ -16,6 +17,7 @@ export interface RegionHint {
   checkedAt: string
   publishedAt: string
   updatedAt: string | null
+  fingerprint?: string
 }
 
 const REFRESH_AFTER_MS = 7 * 24 * 60 * 60 * 1000
@@ -57,6 +59,7 @@ export function createInsolvencySite(
         checkedAt: run.now().toISOString(),
         publishedAt: row.publishedAt,
         updatedAt: row.updatedAt,
+        fingerprint: row.summary?.fingerprint,
       })
       if (detail.transaction === 'other') run.errors.push(`${row.id}: unknown transaction type`)
       if (detail.skippedFiles.foreignUrl > 0)
@@ -121,6 +124,7 @@ function propertyRegion(detail: InsolvencyDetail): RegionHint['bundesland'] | nu
 
 function needsPage(run: SiteRun, row: InsolvencySearchRow, known: KnownEdict | undefined): boolean {
   if (
+    row.verifyDetail ||
     known === undefined ||
     known.removedAt !== null ||
     known.parserVersion < INSOLVENCY_PARSER_VERSION ||
@@ -146,30 +150,60 @@ async function listRows(
   regions: Map<string, RegionHint>,
 ): Promise<SyncListing<InsolvencySearchRow>> {
   if (run.scope.length === 0) return { rows: new Map(), incomplete: null }
-  let index = await readIndex(run, source)
+  let index = await readPublicIndex(run, source)
   // Publication while paging can shift a row from one page to the next.
-  if (index.incomplete !== null) index = await readIndex(run, source)
+  if (index.incomplete !== null) index = await readPublicIndex(run, source)
   run.errors.push(...index.errors)
   if (index.incomplete === null) {
     for (const id of regions.keys()) if (!index.rows.has(id)) regions.delete(id)
   }
+  const pending = new Map<string, InsolvencySearchRow>()
+  const local = new Map<string, InsolvencySearchRow>()
+  const recheck = new Map<string, InsolvencySearchRow>()
+  const started = Date.parse(run.startedAt)
   for (const [id, row] of index.rows) {
-    const hint = regions.get(id)
+    const fingerprint = row.summary?.fingerprint
+    let hint = regions.get(id)
+    if (hint?.fingerprint === undefined && fingerprint !== undefined) {
+      const verified = verifiedRegion(fingerprint)
+      if (
+        verified &&
+        Date.parse(verified.checkedAt) <= started &&
+        (hint === undefined ||
+          (hint.bundesland === verified.bundesland &&
+            hint.publishedAt === row.publishedAt &&
+            hint.updatedAt === row.updatedAt))
+      ) {
+        hint = { ...verified, fingerprint, publishedAt: row.publishedAt, updatedAt: row.updatedAt }
+        regions.set(id, hint)
+      }
+    }
+    if (
+      hint === undefined ||
+      hint.publishedAt !== row.publishedAt ||
+      hint.updatedAt !== row.updatedAt ||
+      fingerprint !== hint.fingerprint ||
+      Date.parse(hint.checkedAt) > started
+    ) {
+      regions.delete(id)
+      pending.set(id, hint ? { ...row, verifyDetail: true } : row)
+      continue
+    }
+    if (hint.bundesland !== 'abroad' && run.scope.includes(hint.bundesland)) {
+      local.set(id, row)
+      continue
+    }
     // A cached exclusion never removes a known listing. Check it against the
     // authoritative detail whenever its publication or update stamp changes.
     if (
-      hint !== undefined &&
-      !run.state.known.has(id) &&
-      (hint.bundesland === 'abroad' || !run.scope.includes(hint.bundesland)) &&
-      row.publishedAt === hint.publishedAt &&
-      row.updatedAt === hint.updatedAt &&
-      (row.updatedAt ?? row.publishedAt) < viennaDay(hint.checkedAt) &&
-      Date.parse(hint.checkedAt) <= Date.parse(run.startedAt) &&
-      Date.parse(run.startedAt) - Date.parse(hint.checkedAt) < REFRESH_AFTER_MS
+      run.state.known.has(id) ||
+      (row.updatedAt ?? row.publishedAt) >= viennaDay(hint.checkedAt) ||
+      started - Date.parse(hint.checkedAt) >= REFRESH_AFTER_MS
     )
-      index.rows.delete(id)
+      recheck.set(id, { ...row, verifyDetail: true })
   }
-  return index
+  // Resolve new and changed offers first. Old exclusions are verified last.
+  return { ...index, rows: new Map([...pending, ...local, ...recheck]) }
 }
 
 interface PublicIndex extends SyncListing<InsolvencySearchRow> {
@@ -177,7 +211,7 @@ interface PublicIndex extends SyncListing<InsolvencySearchRow> {
 }
 
 /** One pass over all notice types, independent of the number of selected regions. */
-async function readIndex(run: SiteRun, source: JsonSource): Promise<PublicIndex> {
+export async function readPublicIndex(run: SiteRun, source: JsonSource): Promise<PublicIndex> {
   const rows = new Map<string, InsolvencySearchRow>()
   const seen = new Set<number>()
   const errors: string[] = []

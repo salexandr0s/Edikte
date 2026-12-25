@@ -1,5 +1,7 @@
 import { insolvencyEdictId } from '@shared/edict-id'
 import { AppError } from '@shared/errors'
+import { createHash } from 'node:crypto'
+import { z } from 'zod'
 import {
   IndexEntrySchema,
   InsolvencySearchEnvelopeSchema,
@@ -19,6 +21,38 @@ export interface InsolvencySearchRow {
   caseNumber: string | null
   /** Court as the list names it, without its code. */
   court: string | null
+  /** Display fields from the property index, never the debtor section. */
+  summary: { title: string; address: string; fingerprint: string } | null
+  /** Recheck a cached notice even if the directory kept the same date. */
+  verifyDetail?: boolean
+}
+
+const PreviewFields = z.object({
+  primaryInfos: z.object({
+    values: z.tuple([
+      z.object({ info: z.string().trim().min(1) }),
+      z.object({ info: z.string().trim().min(1) }),
+    ]),
+  }),
+})
+
+/** Match only this exact published version. Even a same-day edit to the
+ * address invalidates the region lookup. No address goes into the cache. */
+function summaryFor(
+  candidate: unknown,
+  id: number,
+  published: string,
+  updated: string | null,
+): InsolvencySearchRow['summary'] {
+  const parsed = PreviewFields.safeParse(candidate)
+  if (!parsed.success) return null
+  const [first, second] = parsed.data.primaryInfos.values
+  const address = second.info
+  if (!address.includes(', ')) return null
+  const fingerprint = createHash('sha256')
+    .update(JSON.stringify([id, published, updated, first.info, address]))
+    .digest('base64url')
+  return { title: first.info, address, fingerprint }
 }
 
 export interface InsolvencySearchPage {
@@ -81,6 +115,7 @@ export function parseInsolvencySearchPage(json: unknown): InsolvencySearchPage {
       updatedAt: row.data.updatedAt ?? null,
       caseNumber: publishedText(row.data.aktenzeichen),
       court: publishedText(row.data.publisherInfo),
+      summary: summaryFor(candidate, row.data.id, row.data.publishedAt, row.data.updatedAt ?? null),
     })
   }
   return { rows, entryIds, total, incomplete: incompleteResult, page, pageSize, skipped }

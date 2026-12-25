@@ -14,6 +14,23 @@ const REFRESH_AFTER_MS = 7 * DAY_MS
 
 /** Court auctions retain their existing list, refresh and health rules. */
 export function createAuctionSite(source: PageSource): SyncSite<SearchRow, ParsedDetail> {
+  // An early open and the normal pass share the same parsed detail. Reuse
+  // that report only for this page instance, never across refreshes.
+  const reports = new WeakMap<ParsedDetail, Promise<KurzgutachtenFacts | null>>()
+  const reportFor = (run: SiteRun, detail: ParsedDetail, url: string) => {
+    let report = reports.get(detail)
+    if (!report) {
+      report = source
+        .getText(url, run.signal)
+        .then(parseKurzgutachten)
+        .catch((error: unknown) => {
+          reports.delete(detail)
+          throw error
+        })
+      reports.set(detail, report)
+    }
+    return report
+  }
   return {
     source: 'court_auction',
     parserVersion: PARSER_VERSION,
@@ -30,7 +47,7 @@ export function createAuctionSite(source: PageSource): SyncSite<SearchRow, Parse
       return detail
     },
     contentHash: (detail) => detail.contentHash,
-    finish: (run, changed) => readKurzgutachtenPages(run, source, changed),
+    finish: (run, changed) => readKurzgutachtenPages(run, reportFor, changed),
     assessHealth: ({ pages }) =>
       assessRunHealth(
         pages.map(({ row, page }) => ({
@@ -79,7 +96,11 @@ function needsPage(run: SiteRun, row: SearchRow, known: KnownEdict | undefined):
 
 async function readKurzgutachtenPages(
   run: SiteRun,
-  source: PageSource,
+  reportFor: (
+    run: SiteRun,
+    detail: ParsedDetail,
+    url: string,
+  ) => Promise<KurzgutachtenFacts | null>,
   changed: readonly ChangedPage<SearchRow, ParsedDetail>[],
 ): Promise<EdictWrite[]> {
   const total = changed.filter(({ page }) => page.kurzgutachtenUrl !== null).length
@@ -93,9 +114,7 @@ async function readKurzgutachtenPages(
     if (url !== null) {
       run.report('kurzgutachten', done, total)
       done += 1
-      const page = await run.attempt(row.id, async () =>
-        parseKurzgutachten(await source.getText(url, run.signal)),
-      )
+      const page = await run.attempt(row.id, () => reportFor(run, detail, url))
       if (page.ok) kurzgutachten = page.value
       else complete = page.gone
     }
