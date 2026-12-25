@@ -1,5 +1,5 @@
 import { statusFor } from '@shared/edikte-codes'
-import type { Bundesland, NoticeType } from '@shared/enums'
+import type { NoticeType } from '@shared/enums'
 import { bezirkFromPlz } from '@shared/wien-bezirke'
 import { computeContentHash } from '../content-hash'
 import type { EdictRecord } from '../edict-record'
@@ -9,19 +9,13 @@ import type { InsolvencyDetail } from './detail'
 import { INSOLVENCY_PARSER_VERSION } from './parser-version'
 import type { InsolvencySearchRow } from './search'
 
-export interface ListedInsolvencyRow extends InsolvencySearchRow {
-  /** Scope follows the search that listed the record, never its detail field. */
-  bundesland: Bundesland
-  conflictingBundesland: boolean
-}
-
 export function insolvencyContentHash(detail: InsolvencyDetail): string {
   return computeContentHash(detail)
 }
 
 export function buildInsolvencyRecord(input: {
   detail: InsolvencyDetail
-  row: ListedInsolvencyRow
+  row: InsolvencySearchRow
   fetchedAt: string
 }): EdictRecord {
   const { detail, row, fetchedAt } = input
@@ -48,7 +42,7 @@ export function buildInsolvencyRecord(input: {
     street: detail.street,
     plz: detail.plz,
     city: detail.city,
-    bundesland: row.bundesland,
+    bundesland: detail.bundesland,
     bezirk: bezirkFromPlz(detail.plz),
     schaetzwertEur: detail.valueEur,
     geringstesGebotEur: null,

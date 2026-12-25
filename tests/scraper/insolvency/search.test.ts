@@ -5,24 +5,54 @@ import { errorOf } from '../read-fixture'
 import { readJsonFixture } from './read-json-fixture'
 
 describe('insolvencySearchUrl', () => {
-  // Catches a filter that is missing or sent without URL encoding, and a first page sent as 0.
-  it('sends the three filters as encoded JSON and counts pages from 1', () => {
-    expect(insolvencySearchUrl({ bundesland: 'wien', page: 1 })).toBe(
-      'https://justizonline.gv.at/jop/service/edi/v1/edikte' +
-        '?filter=%7B%22id%22%3A%22ediktType%22%2C%22values%22%3A%5B%22MV%22%5D%7D' +
-        '&filter=%7B%22id%22%3A%22mvBekanntmachungType%22%2C%22values%22%3A%5B%22LIEGENSCHAFT%22%5D%7D' +
-        '&filter=%7B%22id%22%3A%22bl%22%2C%22values%22%3A%5B%22WIEN%22%5D%7D' +
-        '&page=1&pageSize=100&sort=DATE_DESC',
+  it('uses the public index without filters or keywords and starts at page 1', () => {
+    expect(insolvencySearchUrl(1)).toBe(
+      'https://justizonline.gv.at/jop/service/edi/v1/edikte?page=1&pageSize=100&sort=DATE_DESC',
     )
-    const third = new URL(insolvencySearchUrl({ bundesland: 'noe', page: 3 })).searchParams
-    expect(third.getAll('filter')[2]).toBe('{"id":"bl","values":["NIEDEROESTERREICH"]}')
-    expect(third.get('page')).toBe('3')
-    expect(() => insolvencySearchUrl({ bundesland: 'wien', page: 0 })).toThrow()
+    expect(new URL(insolvencySearchUrl(3)).searchParams.get('page')).toBe('3')
+    expect(() => insolvencySearchUrl(0)).toThrow()
+    expect(() => insolvencySearchUrl(1.5)).toThrow()
   })
 })
 
 describe('parseInsolvencySearchPage', () => {
   const page = parseInsolvencySearchPage(readJsonFixture('search-page.json'))
+
+  it('counts the national index before selecting only real estate in MV', () => {
+    const result = parseInsolvencySearchPage({
+      page: 1,
+      total: 5,
+      pageSize: 100,
+      incompleteResult: false,
+      edikte: [
+        { id: 1, type: 'ZX', ediktSubType: 'Liegenschaft' },
+        { id: 2, type: 'MV', ediktSubType: 'Unternehmen(steile)' },
+        { id: 3, type: 'MV', ediktSubType: 'Anlage- und Umlaufvermögen' },
+        { id: 4, type: 'ST' },
+        { id: 5, type: 'MV', ediktSubType: 'Liegenschaft', publishedAt: '2026-03-01' },
+      ],
+    })
+    expect(result.entryIds).toEqual([1, 2, 3, 4, 5])
+    expect(result.skipped).toEqual([])
+    expect(result.rows.map((row) => row.id)).toEqual(['mv-5'])
+  })
+
+  it('flags missing or changed classification fields without copying source text', () => {
+    const result = parseInsolvencySearchPage({
+      page: 1,
+      total: 3,
+      pageSize: 100,
+      incompleteResult: false,
+      edikte: [
+        { id: 1, type: 'MV' },
+        { id: 2, type: 'MV', ediktSubType: 'unexpected wording' },
+        { id: 3, ediktSubType: 'Liegenschaft' },
+      ],
+    })
+    expect(result.rows).toHaveLength(0)
+    expect(result.skipped).toHaveLength(3)
+    expect(result.skipped.join(' ')).not.toContain('unexpected wording')
+  })
 
   // Catches a wrong ID or date, an absent updatedAt read as a date, and paging taken from the row count.
   it('reads IDs, dates and paging, and leaves an absent updatedAt null', () => {

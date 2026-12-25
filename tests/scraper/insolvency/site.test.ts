@@ -7,7 +7,7 @@ import { documents } from '../../../src/main/db/schema'
 import { createSyncStore } from '../../../src/main/db/sync-store'
 import type { Bundesland, EdictSource } from '@shared/enums'
 import { EdikteClient, type JsonSource } from '../../../src/main/scraper/client'
-import { createInsolvencySite } from '../../../src/main/scraper/insolvency/site'
+import { createInsolvencySite, type RegionHint } from '../../../src/main/scraper/insolvency/site'
 import { INSOLVENCY_PARSER_VERSION } from '../../../src/main/scraper/insolvency/parser-version'
 import {
   runSync,
@@ -20,6 +20,8 @@ import {
 
 interface ApiRow {
   id: number
+  type: string
+  ediktSubType: string
   publishedAt: string
   updatedAt?: string
 }
@@ -144,10 +146,104 @@ function setup(rows: ApiRow[]) {
 }
 
 function row(id: number, publishedAt = '2026-10-01'): ApiRow {
-  return { id, publishedAt }
+  return { id, publishedAt, type: 'MV', ediktSubType: 'Liegenschaft' }
 }
 
 describe('insolvency sync strategy', () => {
+  it('reads one index for several Länder and saves only matching properties', async () => {
+    const { source, store } = setup([])
+    const regions = new Map<string, RegionHint>()
+    source.answer = (url) => {
+      if (url.search) {
+        expect(url.searchParams.has('filter')).toBe(false)
+        const page = Number(url.searchParams.get('page'))
+        const other = { ...row(990004), type: 'ST' }
+        return search(page === 1 ? [other, row(990001)] : [row(990002), row(990003)], {
+          page,
+          pageSize: 2,
+          total: 4,
+        })
+      }
+      const id = Number(url.pathname.split('/').at(-1))
+      return detail(id, id === 990001 ? 'Wien' : id === 990002 ? 'Tirol' : 'Steiermark')
+    }
+    const site = createInsolvencySite(source, regions)
+    const now = () => new Date('2026-11-10T08:00:00Z')
+    const first = await runSync({ site, store, scope: ['wien', 'tirol'], now })
+    expect(first).toMatchObject({ status: 'ok', listed: 2, fetched: 2, requests: 5, note: null })
+    expect(store.commits[0]?.upserts.map((x) => x.edict.bundesland)).toEqual(['wien', 'tirol'])
+    expect(source.urls.some((url) => url.endsWith('/990004'))).toBe(false)
+    expect(regions.size).toBe(3)
+    store.known.set('mv-990001', known(990001))
+    store.known.set('mv-990002', known(990002, { bundesland: 'tirol' }))
+    const warm = await runSync({ site, store, scope: ['wien', 'tirol'], now })
+    expect(warm).toMatchObject({ status: 'ok', listed: 2, requests: 2, fetched: 0 })
+    store.known.clear()
+    const changed = await runSync({ site, store, scope: ['stmk'], now })
+    expect(changed).toMatchObject({ status: 'ok', listed: 1, requests: 3, fetched: 1 })
+    expect(store.commits[2]?.upserts[0]?.edict.bundesland).toBe('stmk')
+  })
+
+  it.each(['changed', 'week old', 'same day', 'future', 'already stored'] as const)(
+    'does not trust an out-of-scope hint that is %s',
+    async (reason) => {
+      const item = row(990001)
+      const { source, store } = setup([item])
+      const hint: RegionHint = {
+        bundesland: 'tirol',
+        publishedAt: item.publishedAt,
+        updatedAt: null,
+        checkedAt: '2026-11-08T10:00:00Z',
+      }
+      if (reason === 'changed') item.updatedAt = '2026-11-09'
+      if (reason === 'week old') hint.checkedAt = '2026-11-03T08:00:00Z'
+      if (reason === 'same day') {
+        item.publishedAt = '2026-11-09'
+        hint.publishedAt = item.publishedAt
+        hint.checkedAt = '2026-11-09T10:00:00Z'
+      }
+      if (reason === 'future') hint.checkedAt = '2027-01-01T00:00:00Z'
+      if (reason === 'already stored')
+        store.known.set('mv-990001', known(990001, { contentHash: '' }))
+      const regions = new Map([
+        ['mv-990001', hint],
+        ['mv-999999', hint],
+      ])
+      const result = await runSync({
+        site: createInsolvencySite(source, regions),
+        store,
+        scope: ['wien'],
+        now: () => new Date('2026-11-10T08:00:00Z'),
+      })
+      expect(result).toMatchObject({ status: 'ok', listed: 1, changed: 1, removed: 0 })
+      expect(regions.get('mv-990001')?.bundesland).toBe('wien')
+      expect(regions.has('mv-999999')).toBe(false)
+    },
+  )
+
+  it('does not remove saved offers if unrelated entries are duplicated between pages', async () => {
+    const { source, store, sync } = setup([])
+    store.known.set('mv-990009', known(990009))
+    source.answer = (url) => {
+      if (!url.search) return detail(990001)
+      const page = Number(url.searchParams.get('page'))
+      const other = { ...row(990003), type: 'ST' }
+      return search(page === 1 ? [other, row(990001)] : [other], { page, pageSize: 2, total: 3 })
+    }
+    expect(await sync()).toMatchObject({ status: 'ok', changed: 1, removed: 0, requests: 5 })
+    expect(store.commits[0]?.summary.note).toContain('incomplete')
+    expect(store.commits[0]?.removedIds).toEqual([])
+  })
+
+  it('keeps a small collection when the entire property category disappears nationwide', async () => {
+    const { source, store, sync } = setup([{ ...row(990001), type: 'ST' }])
+    store.known.set('mv-990009', known(990009))
+    expect(await sync()).toMatchObject({ status: 'ok', removed: 0, listed: 0 })
+    expect(source.requestCount).toBe(2)
+    expect(store.commits[0]?.summary.note).toContain('No property notices')
+    expect(store.commits[0]?.removedIds).toEqual([])
+  })
+
   it('keeps existing offers on a 403 and can update them when access returns', async () => {
     const db = openDatabase(':memory:')
     const rows = [row(990001)]
@@ -277,7 +373,7 @@ describe('insolvency sync strategy', () => {
     expect(JSON.stringify(written)).not.toMatch(/Private Person|Debtor address|Name Schuldner/)
   })
 
-  it('reads every page and verifies each Land count before deduplicating', async () => {
+  it('reads every page and retains older active offers', async () => {
     const source = new FakeApi()
     const db = openDatabase(':memory:')
     source.answer = (url) => {
@@ -358,7 +454,7 @@ describe('insolvency sync strategy', () => {
     ]
     const { source, store, sync } = setup(rows)
     for (const item of rows) store.known.set(`mv-${item.id}`, known(item.id))
-    store.known.set('mv-990003', known(990003, { parserVersion: 0 }))
+    store.known.set('mv-990003', known(990003, { parserVersion: 2 }))
     store.known.set('mv-990004', known(990004, { removedAt: '2026-11-09T08:00:00Z' }))
     store.known.set('mv-990005', known(990005, { fetchedAt: '2026-11-03T08:00:00Z' }))
     store.known.set('mv-990006', known(990006, { contentHash: '' }))
@@ -373,7 +469,7 @@ describe('insolvency sync strategy', () => {
       const { source, store, sync } = setup([row(990001)])
       source.answer = (url) => {
         if (url.searchParams.has('page')) return search([row(990001)])
-        const record = detail(990001, problem === 'Bundesland' ? 'Steiermark' : 'Wien')
+        const record = detail(990001, problem === 'Bundesland' ? 'unknown' : 'Wien')
         if (problem === 'section') record.edikt.sections.pop()
         return record
       }

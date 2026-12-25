@@ -163,6 +163,7 @@ function start(): void {
   applyTheme(settings.read().theme)
   const sync = createSyncService({
     db,
+    regionCacheFile: path.join(paths.userData, 'insolvency-regions.json'),
     source: client,
     emit,
     readSettings: () => settings.read(),

@@ -1,2 +1,2 @@
 /** Raise when a mapping or interpretation of the JustizOnline record changes. */
-export const INSOLVENCY_PARSER_VERSION = 2
+export const INSOLVENCY_PARSER_VERSION = 3

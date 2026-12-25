@@ -12,7 +12,8 @@ import type { EmitEvent } from '../../ipc/events'
 import { log } from '../../log'
 import { createAuctionSite } from '../../scraper/auction-site'
 import type { JsonSource, PageSource } from '../../scraper/client'
-import { createInsolvencySite } from '../../scraper/insolvency/site'
+import { createInsolvencySite, type RegionHint } from '../../scraper/insolvency/site'
+import { readRegionCache, writeRegionCache } from './region-cache'
 import { runSync } from '../../scraper/sync'
 import type { SyncRow, SyncSite } from '../../scraper/sync-site'
 
@@ -39,6 +40,7 @@ export type SyncSettings = Pick<
 
 export interface SyncServiceDeps {
   db: AppDatabase
+  regionCacheFile?: string
   /** The app's shared client, so every request shares one rate limit. */
   source: PageSource & JsonSource
   emit: EmitEvent
@@ -74,6 +76,7 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
   const { db, source, emit } = deps
   const now = deps.now ?? (() => new Date())
   const store = createSyncStore(db)
+  let regions: Map<string, RegionHint> | undefined
   // No run can be active yet: one still marked running was cut off by a quit.
   closeOpenRuns(db, { status: 'cancelled', note: INTERRUPTED_NOTE, finishedAt: null })
 
@@ -117,10 +120,14 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
     try {
       for (const edictSource of sources) {
         if (signal.aborted) break
-        const summary =
-          edictSource === 'court_auction'
-            ? await runSite(createAuctionSite(source))
-            : await runSite(createInsolvencySite(source))
+        let summary: SyncRunSummary
+        if (edictSource === 'court_auction') {
+          summary = await runSite(createAuctionSite(source))
+        } else {
+          regions ??= deps.regionCacheFile ? await readRegionCache(deps.regionCacheFile) : new Map()
+          summary = await runSite(createInsolvencySite(source, regions))
+          if (deps.regionCacheFile) await writeRegionCache(deps.regionCacheFile, regions)
+        }
         changed ||= summary.status === 'ok'
         // Keep the pass running while exposing each source's finished result.
         publish({ ...current, lastRuns: lastRuns() })

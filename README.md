@@ -123,6 +123,7 @@ Um alle Daten zu löschen, beenden Sie Edikte und löschen den Ordner. Auf dem M
 ### Datenschutz
 
 - Edikte ruft die öffentlichen Versteigerungsseiten auf edikte.justiz.gv.at und die JSON-Schnittstelle hinter der öffentlichen Suche auf justizonline.gv.at ab, insgesamt höchstens eine Anfrage pro Sekunde.
+- Beim ersten Abgleich mit JustizOnline prüft Edikte für jedes Immobilienangebot, in welchem Bundesland das Objekt liegt. Das kann mehrere Minuten dauern. Für spätere Abgleiche speichert die App in `insolvency-regions.json` nur die öffentliche Kennnummer, das Bundesland sowie das Veröffentlichungs-, Änderungs- und Prüfdatum. In die Objektliste kommen nur Angebote aus den gewählten Bundesländern.
 - Die Schuldnerfelder aus Insolvenzbekanntmachungen werden nicht gespeichert. Die Kontaktdaten der Insolvenzverwaltung und ihrer Stellvertretung sowie die Beschreibung des Objekts stehen in der Detailansicht.
 - Für die Karte sendet Edikte die Adressen der geladenen Liegenschaften je einmal an Nominatim (nominatim.openstreetmap.org) und speichert die Antworten in der Datenbank. Die Kartenkacheln lädt die App von basemap.at und behält sie 14 Tage im Datenordner.
 - Gutachten nennen die Eigentümer und enthalten Daten aus dem Grundbuch. Die heruntergeladenen Dateien bleiben im Datenordner auf Ihrem Computer.
@@ -287,6 +288,7 @@ To delete all data, quit Edikte and delete the folder. On a Mac, a keychain item
 ### Privacy
 
 - Edikte fetches the public auction pages on edikte.justiz.gv.at and the JSON API behind the public search on justizonline.gv.at, at most one request per second across both hosts.
+- The first JustizOnline sync can take several minutes while Edikte checks the Bundesland on each property notice. To speed up later syncs, Edikte saves only the public record number, Bundesland and publication, update and lookup dates in `insolvency-regions.json`. Only properties in the Bundesländer you selected appear in the list.
 - Debtor fields from insolvency notices are not stored. The detail view shows the administrator's and deputy's contact details and the property description.
 - For the map, Edikte sends the address of each loaded property once to Nominatim (nominatim.openstreetmap.org) and stores the answers in the database. It fetches the map tiles from basemap.at and keeps them in the data folder for 14 days.
 - Appraisal reports name the owners and contain land register (Grundbuch) data. The downloaded files stay in the data folder on your computer.

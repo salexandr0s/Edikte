@@ -1,6 +1,7 @@
 import { insolvencyEdictId } from '@shared/edict-id'
 import { AppError } from '@shared/errors'
 import {
+  IndexEntrySchema,
   InsolvencySearchEnvelopeSchema,
   InsolvencySearchRowSchema,
   publishedText,
@@ -21,6 +22,8 @@ export interface InsolvencySearchRow {
 }
 
 export interface InsolvencySearchPage {
+  /** Includes unrelated notices, for detecting missing or repeated pages. */
+  entryIds: number[]
   rows: InsolvencySearchRow[]
   /** Matches the API reports for the whole search, over all pages. */
   total: number
@@ -50,8 +53,22 @@ export function parseInsolvencySearchPage(json: unknown): InsolvencySearchPage {
   }
   const { page, pageSize, total, incompleteResult, edikte } = envelope.data
   const rows: InsolvencySearchRow[] = []
+  const entryIds: number[] = []
   const skipped: string[] = []
   for (const [index, candidate] of edikte.entries()) {
+    const entry = IndexEntrySchema.safeParse(candidate)
+    if (!entry.success) {
+      skipped.push(withIssueFields(`Index row ${index + 1} could not be read`, entry.error))
+      continue
+    }
+    entryIds.push(entry.data.id)
+    if (entry.data.type !== 'MV') continue
+    const subtype = entry.data.ediktSubType
+    if (subtype === 'Unternehmen(steile)' || subtype === 'Anlage- und Umlaufvermögen') continue
+    if (subtype !== 'Liegenschaft') {
+      skipped.push(`Index row ${index + 1} has an unknown insolvency category`)
+      continue
+    }
     const row = InsolvencySearchRowSchema.safeParse(candidate)
     if (!row.success) {
       skipped.push(withIssueFields(`Search row ${index + 1} could not be read`, row.error))
@@ -66,5 +83,5 @@ export function parseInsolvencySearchPage(json: unknown): InsolvencySearchPage {
       court: publishedText(row.data.publisherInfo),
     })
   }
-  return { rows, total, incomplete: incompleteResult, page, pageSize, skipped }
+  return { rows, entryIds, total, incomplete: incompleteResult, page, pageSize, skipped }
 }

@@ -1,5 +1,6 @@
 import { version } from '../../../package.json'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { and, eq, isNull } from 'drizzle-orm'
@@ -12,6 +13,7 @@ import { documents, edicts } from '../../../src/main/db/schema'
 import { downloadDocument } from '../../../src/main/documents/download'
 import { EdikteClient } from '../../../src/main/scraper/client'
 import { createSyncService, type SyncService } from '../../../src/main/services/sync'
+import { readRegionCache } from '../../../src/main/services/sync/region-cache'
 
 interface RequestMetric {
   source: 'court_auction' | 'insolvency_sale'
@@ -47,6 +49,7 @@ describe.skipIf(process.env.EDIKTE_LIVE !== '1')(
       async () => {
         const directory = await mkdtemp(join(tmpdir(), 'edikte-live-vienna-'))
         const db = openDatabase(join(directory, 'edikte.sqlite'))
+        const regionCacheFile = join(directory, 'insolvency-regions.json')
         const metrics: RequestMetric[] = []
         const startedAt = Date.now()
         const nativeFetch = globalThis.fetch
@@ -81,6 +84,7 @@ describe.skipIf(process.env.EDIKTE_LIVE !== '1')(
         try {
           service = createSyncService({
             db,
+            regionCacheFile,
             source: client,
             offline: true,
             readSettings: () => ({
@@ -112,11 +116,21 @@ describe.skipIf(process.env.EDIKTE_LIVE !== '1')(
           })
           service.start({ full: true })
           while (service.status().state !== 'idle') {
-            if (Date.now() - startedAt > 25 * 60_000)
-              throw new Error('Live sync exceeded 25 minutes')
+            if (Date.now() - startedAt > 45 * 60_000)
+              throw new Error('Live sync exceeded 45 minutes')
             await new Promise<void>((resolve) => setTimeout(resolve, 1000))
           }
           const summaries = service.status().lastRuns
+          const regions = await readRegionCache(regionCacheFile)
+          const viennaOffers = [...regions.values()].filter((entry) => entry.bundesland === 'wien')
+          report(
+            'live-region-counts',
+            JSON.stringify({
+              nationwide: regions.size,
+              vienna: viennaOffers.length,
+              regions: new Set([...regions.values()].map((entry) => entry.bundesland)).size,
+            }),
+          )
           report(
             'live-sync-summary',
             JSON.stringify({
@@ -140,6 +154,7 @@ describe.skipIf(process.env.EDIKTE_LIVE !== '1')(
             .select({
               id: edicts.id,
               source: edicts.source,
+              bundesland: edicts.bundesland,
               publishedAt: edicts.publishedAt,
               schaetzwertEur: edicts.schaetzwertEur,
               geringstesGebotEur: edicts.geringstesGebotEur,
@@ -174,6 +189,8 @@ describe.skipIf(process.env.EDIKTE_LIVE !== '1')(
             )
             expect(records).toHaveLength(summary.listed)
             if (summary.source === 'insolvency_sale') {
+              expect(records.every((record) => record.bundesland === 'wien')).toBe(true)
+              expect(records.length).toBe(viennaOffers.length)
               expect(visible).toHaveLength(records.length)
               expect(visibleDates[0]).toBe(dates[0])
             }
@@ -216,6 +233,10 @@ describe.skipIf(process.env.EDIKTE_LIVE !== '1')(
                 fetch: client.limitedFetch,
                 signal: AbortSignal.timeout(2 * 60_000),
               })
+              const bytes = await readFile(downloaded.absolutePath)
+              expect(bytes.byteLength).toBe(downloaded.bytes)
+              expect(bytes.subarray(0, 1024).includes('%PDF-')).toBe(true)
+              expect(createHash('sha256').update(bytes).digest('hex')).toBe(downloaded.sha256)
               downloads.push({
                 outcome: 'ok',
                 bytes: downloaded.bytes,
@@ -259,7 +280,7 @@ describe.skipIf(process.env.EDIKTE_LIVE !== '1')(
           await rm(directory, { recursive: true, force: true })
         }
       },
-      35 * 60_000,
+      55 * 60_000,
     )
   },
 )

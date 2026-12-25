@@ -8,6 +8,8 @@ export interface SyncRow {
 
 export interface SyncListing<Row extends SyncRow> {
   rows: Map<string, Row>
+  /** Progress counts regions unless the site pages one nationwide index. */
+  pageCount?: number
   /** A reason the list must not be used to remove records. */
   incomplete: string | null
 }
@@ -41,6 +43,8 @@ export interface SyncSite<Row extends SyncRow, Page> {
   list: (run: SiteRun) => Promise<SyncListing<Row>>
   needsPage: (run: SiteRun, row: Row, known: KnownEdict | undefined) => boolean
   readPage: (run: SiteRun, row: Row) => Promise<Page>
+  /** Some public lists only identify the requested region on the detail page. */
+  inScope?: (run: SiteRun, row: Row, page: Page) => boolean
   contentHash: (page: Page) => string
   finish: (run: SiteRun, changed: readonly ChangedPage<Row, Page>[]) => Promise<EdictWrite[]>
   assessHealth: (sample: {

@@ -1,16 +1,21 @@
+import { AppError } from '@shared/errors'
 import type { Bundesland } from '@shared/enums'
 import type { JsonSource } from '../client'
 import type { KnownEdict } from '../sync'
 import type { SiteRun, SyncListing, SyncSite } from '../sync-site'
 import { insolvencyDetailUrl, insolvencySearchUrl } from './api'
 import { parseInsolvencyDetail, type InsolvencyDetail } from './detail'
-import {
-  buildInsolvencyRecord,
-  insolvencyContentHash,
-  type ListedInsolvencyRow,
-} from './edict-record'
+import { buildInsolvencyRecord, insolvencyContentHash } from './edict-record'
 import { INSOLVENCY_PARSER_VERSION } from './parser-version'
-import { parseInsolvencySearchPage } from './search'
+import { parseInsolvencySearchPage, type InsolvencySearchRow } from './search'
+
+/** Only the region and freshness of a published record survive a run. */
+export interface RegionHint {
+  bundesland: Bundesland
+  checkedAt: string
+  publishedAt: string
+  updatedAt: string | null
+}
 
 const REFRESH_AFTER_MS = 7 * 24 * 60 * 60 * 1000
 const HEALTH_LIMIT = 0.2
@@ -24,7 +29,8 @@ const VIENNA_DAY = new Intl.DateTimeFormat('en-CA', {
 /** Reads the public real-estate notices in the selected Bundesländer. */
 export function createInsolvencySite(
   source: JsonSource,
-): SyncSite<ListedInsolvencyRow, InsolvencyDetail> {
+  regions = new Map<string, RegionHint>(),
+): SyncSite<InsolvencySearchRow, InsolvencyDetail> {
   return {
     source: 'insolvency_sale',
     parserVersion: INSOLVENCY_PARSER_VERSION,
@@ -32,22 +38,30 @@ export function createInsolvencySite(
     get requestCount() {
       return source.requestCount
     },
-    list: (run) => listRows(run, source),
+    list: (run) => listRows(run, source, regions),
     needsPage,
     readPage: async (run, row) => {
       const detail = parseInsolvencyDetail(
         await source.getJson(insolvencyDetailUrl(row.recordNumber), run.signal),
         row.recordNumber,
       )
+      if (detail.bundesland === null) {
+        throw new AppError('site_changed', 'JustizOnline detail has no recognised Bundesland')
+      }
+      regions.set(row.id, {
+        bundesland: detail.bundesland,
+        checkedAt: run.now().toISOString(),
+        publishedAt: row.publishedAt,
+        updatedAt: row.updatedAt,
+      })
       if (detail.transaction === 'other') run.errors.push(`${row.id}: unknown transaction type`)
-      if (detail.bundesland !== row.bundesland)
-        run.errors.push(`${row.id}: listed and detail Bundesland differ`)
       if (detail.skippedFiles.foreignUrl > 0)
         run.errors.push(
           `${row.id}: skipped ${detail.skippedFiles.foreignUrl} files with invalid URLs`,
         )
       return detail
     },
+    inScope: (run, _row, page) => page.bundesland !== null && run.scope.includes(page.bundesland),
     contentHash: insolvencyContentHash,
     finish: (run, changed) =>
       Promise.resolve(
@@ -56,7 +70,7 @@ export function createInsolvencySite(
           documents: page.documents,
         })),
       ),
-    assessHealth: ({ rows, pages }) => {
+    assessHealth: ({ pages }) => {
       const notes: string[] = []
       const unreadableFiles = pages.reduce(
         (count, { page }) => count + page.skippedFiles.unreadable,
@@ -64,19 +78,12 @@ export function createInsolvencySite(
       )
       if (unreadableFiles > 0)
         notes.push(`${unreadableFiles} declared files or file lists could not be read`)
-      const duplicates = rows.filter((row) => row.conflictingBundesland).length
-      if (rows.length > 0 && duplicates / rows.length > HEALTH_LIMIT)
-        notes.push(`${duplicates} of ${rows.length} records occur in different Bundesländer`)
       const invalid = pages.filter(
-        ({ row, page }) =>
-          page.court === null ||
-          page.caseNumber === null ||
-          page.plz === null ||
-          page.bundesland !== row.bundesland,
+        ({ page }) => page.court === null || page.caseNumber === null || page.plz === null,
       ).length
       if (pages.length > 0 && invalid / pages.length > HEALTH_LIMIT)
         notes.push(
-          `${invalid} of ${pages.length} insolvency pages lack court, case number, postcode or a matching Bundesland`,
+          `${invalid} of ${pages.length} insolvency pages lack court, case number or postcode`,
         )
       const missingSections = new Set(
         pages.flatMap(({ page }) =>
@@ -97,7 +104,7 @@ export function createInsolvencySite(
   }
 }
 
-function needsPage(run: SiteRun, row: ListedInsolvencyRow, known: KnownEdict | undefined): boolean {
+function needsPage(run: SiteRun, row: InsolvencySearchRow, known: KnownEdict | undefined): boolean {
   if (
     known === undefined ||
     known.removedAt !== null ||
@@ -121,71 +128,88 @@ function viennaDay(at: string): string {
 async function listRows(
   run: SiteRun,
   source: JsonSource,
-): Promise<SyncListing<ListedInsolvencyRow>> {
-  const rows = new Map<string, ListedInsolvencyRow>()
-  const incomplete: string[] = []
-  for (const [index, bundesland] of run.scope.entries()) {
-    run.report('list', index, run.scope.length)
-    let result = await listLand(run, source, bundesland)
-    // A changing result set can shift rows between pages. Retry the entire Land
-    // before trusting its count, and compare before deduplication across Länder.
-    if (result.incomplete !== null) result = await listLand(run, source, bundesland)
-    if (result.incomplete !== null) incomplete.push(result.incomplete)
-    for (const message of result.errors) run.errors.push(`List ${bundesland}: ${message}`)
-    for (const row of result.rows.values()) {
-      const before = rows.get(row.id)
-      if (before === undefined) rows.set(row.id, row)
-      else if (before.bundesland !== bundesland) {
-        before.conflictingBundesland = true
-        run.errors.push(`${row.id}: listed in more than one Bundesland`)
-      }
-    }
+  regions: Map<string, RegionHint>,
+): Promise<SyncListing<InsolvencySearchRow>> {
+  if (run.scope.length === 0) return { rows: new Map(), incomplete: null }
+  let index = await readIndex(run, source)
+  // Publication while paging can shift a row from one page to the next.
+  if (index.incomplete !== null) index = await readIndex(run, source)
+  run.errors.push(...index.errors)
+  if (index.incomplete === null) {
+    for (const id of regions.keys()) if (!index.rows.has(id)) regions.delete(id)
   }
-  return { rows, incomplete: incomplete.length > 0 ? incomplete.join('; ') : null }
+  for (const [id, row] of index.rows) {
+    const hint = regions.get(id)
+    // A cached exclusion never removes a known listing. Check it against the
+    // authoritative detail whenever its publication or update stamp changes.
+    if (
+      hint !== undefined &&
+      !run.state.known.has(id) &&
+      !run.scope.includes(hint.bundesland) &&
+      row.publishedAt === hint.publishedAt &&
+      row.updatedAt === hint.updatedAt &&
+      (row.updatedAt ?? row.publishedAt) < viennaDay(hint.checkedAt) &&
+      Date.parse(hint.checkedAt) <= Date.parse(run.startedAt) &&
+      Date.parse(run.startedAt) - Date.parse(hint.checkedAt) < REFRESH_AFTER_MS
+    )
+      index.rows.delete(id)
+  }
+  return index
 }
 
-interface LandListing extends SyncListing<ListedInsolvencyRow> {
+interface PublicIndex extends SyncListing<InsolvencySearchRow> {
   errors: string[]
 }
 
-async function listLand(
-  run: SiteRun,
-  source: JsonSource,
-  bundesland: Bundesland,
-): Promise<LandListing> {
-  const rows = new Map<string, ListedInsolvencyRow>()
+/** One pass over all notice types, independent of the number of selected regions. */
+async function readIndex(run: SiteRun, source: JsonSource): Promise<PublicIndex> {
+  const rows = new Map<string, InsolvencySearchRow>()
+  const seen = new Set<number>()
   const errors: string[] = []
-  let expected: number | null = null
-  let count = 0
+  let expected = 0
+  let size = 0
   let incomplete = false
   let pages = 1
   for (let page = 1; page <= pages; page += 1) {
+    run.report('list', page - 1, pages)
     const result = parseInsolvencySearchPage(
-      await source.getJson(insolvencySearchUrl({ bundesland, page }), run.signal),
+      await source.getJson(insolvencySearchUrl(page), run.signal),
     )
-    expected ??= result.total
-    if (page === 1) pages = Math.max(1, Math.ceil(result.total / result.pageSize))
-    if (result.page !== page || result.total !== expected || result.incomplete) incomplete = true
-    count += result.rows.length + result.skipped.length
-    errors.push(...result.skipped)
-    for (const row of result.rows) {
-      if (rows.has(row.id)) incomplete = true
-      rows.set(row.id, { ...row, bundesland, conflictingBundesland: false })
+    if (page === 1) {
+      expected = result.total
+      size = result.pageSize
+      pages = Math.max(1, Math.ceil(expected / size))
     }
+    const count = Math.min(size, expected - (page - 1) * size)
     if (
-      result.page !== page ||
-      (result.rows.length === 0 && result.skipped.length === 0 && count < expected)
-    ) {
+      result.incomplete ||
+      result.total !== expected ||
+      result.pageSize !== size ||
+      result.entryIds.length !== count
+    )
+      incomplete = true
+    errors.push(...result.skipped.map((message) => `Index page ${page}: ${message}`))
+    const previous = seen.size
+    for (const id of result.entryIds) seen.add(id)
+    if (seen.size !== previous + result.entryIds.length) incomplete = true
+    for (const row of result.rows) rows.set(row.id, row)
+    if (result.page !== page || (previous === seen.size && page < pages)) {
       incomplete = true
       break
     }
   }
-  if (count !== expected || rows.size !== count || errors.length > 0) incomplete = true
+  if (seen.size !== expected || errors.length > 0) incomplete = true
+  // A changed type code must not silently empty a small local collection.
+  const lostCategory =
+    rows.size === 0 && [...run.state.known.values()].some((record) => record.removedAt === null)
   return {
     rows,
+    pageCount: pages,
     errors,
-    incomplete: incomplete
-      ? `${bundesland}: the JustizOnline list is incomplete (${rows.size} of ${expected ?? 0} readable records)`
-      : null,
+    incomplete: lostCategory
+      ? 'No property notices were found in the nationwide JustizOnline index'
+      : incomplete
+        ? `The JustizOnline index is incomplete (${seen.size} of ${expected} distinct notices)`
+        : null,
   }
 }

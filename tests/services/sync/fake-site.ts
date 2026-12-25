@@ -91,6 +91,8 @@ export class FakeSite implements PageSource, JsonSource {
         incompleteResult: false,
         edikte: this.sales.map((id) => ({
           id,
+          type: 'MV',
+          ediktSubType: 'Liegenschaft',
           publishedAt: '2026-11-02',
           publisherInfo: 'HG Musterstadt',
           aktenzeichen: '099 4 S 12/26 x',

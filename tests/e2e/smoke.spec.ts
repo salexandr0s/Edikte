@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { _electron as electron, expect, test } from '@playwright/test'
@@ -6,6 +6,7 @@ import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import * as schema from '../../src/main/db/schema'
 import { insertEdict } from '../db/listing-fixtures'
+import { buildPdf, TWO_PAGES } from '../documents/pdf-fixture'
 import type { EdikteBridge } from '../../src/shared/ipc'
 
 const projectRoot = path.resolve(import.meta.dirname, '../..')
@@ -168,6 +169,67 @@ test('opens the dashboard, saves an alert and navigates between result screens',
     await expect(dashboardHeading).toBeVisible()
 
     expect(consoleErrors).toEqual([])
+  } finally {
+    await app.close()
+    await rm(userDataDir, { recursive: true, force: true })
+  }
+})
+
+test('syncs and searches an insolvency offer, downloads its report and extracts both pages', async () => {
+  const userDataDir = await mkdtemp(path.join(tmpdir(), 'edikte-insolvency-e2e-'))
+  const pdf = buildPdf(TWO_PAGES)
+  await writeFile(path.join(userDataDir, 'sample.pdf'), pdf)
+  const app = await electron.launch({
+    args: [path.join(import.meta.dirname, 'insolvency-app.mjs')],
+    env: launchEnv(userDataDir),
+  })
+  try {
+    const window = await app.firstWindow()
+    const button = (name: string) => window.getByRole('button', { name, exact: true })
+    await window.getByRole('radio', { name: 'English', exact: true }).click()
+    await button('Continue').click()
+    await button('Continue').click()
+    await window.getByRole('checkbox', { name: 'Auctions', exact: true }).click()
+    await button('Continue').click()
+    await button('Sync now').click()
+    await expect(window.getByText('Complete', { exact: true }).first()).toBeVisible({
+      timeout: 15000,
+    })
+    await button('Listings').click()
+    const search = window.getByRole('searchbox')
+    await search.fill('AbsentXYZ')
+    await expect(window.getByText('No listings match these filters', { exact: true })).toBeVisible()
+    await search.fill('Mietshaus')
+    const title = 'Mietshaus mit sechs Wohnungen'
+    await expect(button(title)).toBeVisible()
+    await expect(window.getByRole('table').locator('tbody tr')).toHaveCount(1)
+    await button(title).click()
+    const report = window.getByRole('listitem').filter({ hasText: 'Full report' })
+    await report.getByRole('button', { name: 'Download', exact: true }).click()
+    await expect(report).toContainText('Downloaded', { timeout: 20000 })
+    await expect(report).toContainText('2 pages')
+
+    const client = new Database(path.join(userDataDir, 'edikte.sqlite'), { readonly: true })
+    try {
+      const db = drizzle({ client, schema })
+      const files = db
+        .select()
+        .from(schema.documents)
+        .all()
+        .filter((doc) => doc.localPath !== null)
+      expect(files).toHaveLength(1)
+      const file = files[0]
+      expect(file).toMatchObject({
+        edictId: 'mv-990001',
+        pageCount: 2,
+        extractError: null,
+        bytes: pdf.byteLength,
+      })
+      const downloaded = await readFile(path.join(userDataDir, 'documents', file?.localPath ?? ''))
+      expect(downloaded.equals(pdf)).toBe(true)
+    } finally {
+      client.close()
+    }
   } finally {
     await app.close()
     await rm(userDataDir, { recursive: true, force: true })

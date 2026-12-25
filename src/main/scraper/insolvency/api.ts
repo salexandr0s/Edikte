@@ -1,11 +1,6 @@
 import { z } from 'zod'
 import { isInsolvencyRecordNumber } from '@shared/edict-id'
-import {
-  BUNDESLAND_JUSTIZONLINE_CODES,
-  JUSTIZONLINE_API_PATH,
-  JUSTIZONLINE_ORIGIN,
-} from '@shared/edikte-codes'
-import { BundeslandSchema } from '@shared/enums'
+import { JUSTIZONLINE_API_PATH, JUSTIZONLINE_ORIGIN } from '@shared/edikte-codes'
 import { isUnavailable, normalizeSpace } from '../site-text'
 
 // JustizOnline publishes the sales in insolvency proceedings through a JSON
@@ -28,29 +23,11 @@ const RecordNumberSchema = z
   .number()
   .refine(isInsolvencyRecordNumber, 'Not a JustizOnline record number')
 
-const InsolvencySearchRequestSchema = z.object({
-  bundesland: BundeslandSchema,
-  /** Pages count from 1. */
-  page: z.number().int().min(1),
-})
-export type InsolvencySearchRequest = z.infer<typeof InsolvencySearchRequestSchema>
-
-/** Search URL for the real-estate records of one Bundesland, newest first. */
-export function insolvencySearchUrl(request: InsolvencySearchRequest): string {
-  const { bundesland, page } = InsolvencySearchRequestSchema.parse(request)
-  // Each filter travels as a JSON object in a `filter` parameter of its own.
-  const filters = [
-    { id: 'ediktType', values: ['MV'] },
-    { id: 'mvBekanntmachungType', values: ['LIEGENSCHAFT'] },
-    { id: 'bl', values: [BUNDESLAND_JUSTIZONLINE_CODES[bundesland]] },
-  ]
-  const query = [
-    ...filters.map((filter) => `filter=${encodeURIComponent(JSON.stringify(filter))}`),
-    `page=${page}`,
-    `pageSize=${INSOLVENCY_PAGE_SIZE}`,
-    'sort=DATE_DESC',
-  ]
-  return `${API_ROOT}edikte?${query.join('&')}`
+/** Public index, newest first. The site's JSON filter queries return HTTP 403.
+ * A keyword search omits offers which only name the type in structured fields. */
+export function insolvencySearchUrl(page: number): string {
+  const number = z.number().int().positive().parse(page)
+  return `${API_ROOT}edikte?page=${number}&pageSize=${INSOLVENCY_PAGE_SIZE}&sort=DATE_DESC`
 }
 
 /** API URL of one record. */
@@ -145,7 +122,7 @@ export function withIssueFields(message: string, error: z.ZodError): string {
 
 // ── Search answer ──────────────────────────────────────────────────────────
 
-/** Answer of `edikte?filter=…`. */
+/** Answer of the public, paginated index. */
 export const InsolvencySearchEnvelopeSchema = z.object({
   page: z.number().int().min(1),
   pageSize: z.number().int().min(1),
@@ -154,6 +131,13 @@ export const InsolvencySearchEnvelopeSchema = z.object({
   incompleteResult: z.boolean(),
   /** Each row is checked on its own, so one unreadable row does not cost the page. */
   edikte: z.array(z.unknown()),
+})
+
+/** Count all types before narrowing the public index to real estate. */
+export const IndexEntrySchema = z.object({
+  id: RecordNumberSchema,
+  type: z.string().trim().min(1),
+  ediktSubType: z.string().trim().nullish(),
 })
 
 /** One row of `edikte`. Both dates are date-only; `updatedAt` is often absent. */

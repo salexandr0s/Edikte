@@ -206,7 +206,8 @@ async function executeRun<Row extends SyncRow, Page>(
 ): Promise<RunResult> {
   const listing = await site.list(run)
   summary.listed = listing.rows.size
-  run.report('list', run.scope.length, run.scope.length)
+  const listTotal = listing.pageCount ?? run.scope.length
+  run.report('list', listTotal, listTotal)
   const known = run.state.known
   const toFetch: Row[] = []
   const seenIds: string[] = []
@@ -223,11 +224,22 @@ async function executeRun<Row extends SyncRow, Page>(
     run.report('details', index, toFetch.length)
     const result = await run.attempt(row.id, () => site.readPage(run, row))
     if (!result.ok) {
+      // An unreadable candidate from a national index has no confirmed
+      // region. Retain known rows for retry without counting a new match.
+      if (site.inScope && !known.has(row.id)) {
+        listing.rows.delete(row.id)
+        summary.listed = listing.rows.size
+      }
       if (result.gone) gone += 1
       else retryIds.push(row.id)
       continue
     }
     const page = result.value
+    if (site.inScope && !site.inScope(run, row, page)) {
+      listing.rows.delete(row.id)
+      summary.listed = listing.rows.size
+      continue
+    }
     summary.fetched += 1
     pages.push({ row, page })
     const before = known.get(row.id)
