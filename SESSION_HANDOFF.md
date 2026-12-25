@@ -1,44 +1,43 @@
-# Session handoff for Edikte 0.3.7 · 25 December 2026
+# Session handoff for Edikte 0.3.8 · 25 December 2026
 
 ## Completed
 
-[Edikte 0.3.7](https://github.com/salexandr0s/Edikte/releases/tag/v0.3.7) was built from `04fe269`. The first import adjusts its request rate separately for each source. It still uses the shared queue, reads every index page and collects all published document links. Subsequent refreshes and document downloads keep their previous rate.
+[Edikte 0.3.8](https://github.com/salexandr0s/Edikte/releases/tag/v0.3.8) was released from `81b6f06`. The first import adjusts its speed to response times on each site. All requests still run one at a time through the same queue. Notice selection, regional verification, parsing, report handling and the database schema stayed the same.
 
-The Apple silicon build replaced 0.3.6 in Applications. Signature checks and a startup test used the installed binary with a temporary data directory. No test used the user's profile.
+The signed Apple silicon app replaced 0.3.7 in Applications. The installed binary passed its startup check with a temporary profile. I also reopened the temporary listings and checked provider detection in the installed app. The previous application and 0.3.7 installers went to the Trash. The user's profile stayed closed.
 
 ## Key files
 
-- `src/main/scraper/initial-sync-pace.ts` defines the response thresholds for each site.
-- `src/main/scraper/client.ts` keeps reads and downloads sequential and preserves server deadlines across cancellation. JSON decoding runs before a response counts as successful.
-- `src/main/services/sync/sync-service.ts` limits the faster rate to the first import from a source or a cancelled first attempt. Changing the region or forcing a full refresh does not reset successful import history.
-- `tests/scraper/client.test.ts`, `tests/scraper/initial-sync-pace.test.ts` and `tests/services/sync/sync-service.test.ts` cover rate changes, invalid JSON, cancellation, downloads and refreshes.
-- `CLAUDE.md`, `README.md` and `docs/releases/v0.3.7.md` describe the updated request limits.
+- `src/main/scraper/initial-sync-pace.ts` defines the limits for each site.
+- `tests/scraper/initial-sync-pace.test.ts` covers the thresholds, slower responses and recovery. `tests/scraper/client.test.ts` checks a 392-request import, the one-second gaps around a download, malformed JSON and cancellation during a server pause.
+- `README.md`, `CLAUDE.md` and `docs/releases/v0.3.8.md` describe the new limits. Both package manifests specify 0.3.8.
 
 ## Verification
 
-- On this Mac the live Vienna comparison took 391.5 seconds with the 0.3.6 reader and 106.8 seconds in the signed 0.3.7 app. All 303 notices were searchable within 9.2 seconds. A repeat full sync took 24.4 seconds.
-- Both versions made 392 requests. The comparison matched all 91 court notices, 212 insolvency offers and 983 document links. It checked the listing content, prices, areas, report types, URLs, titles, filenames and published sizes. Two live PDFs passed download, SHA-256 and extraction checks. The court report had 31 pages and the insolvency report had 17.
-- An offline replay with HTTP 429 on one site and HTTP 503 on the other returned the same records and reports after two retries.
-- 871 automated tests and three Electron workflows passed. Two opt-in tests were excluded from the automated run. The separate live check used temporary profiles. Type checks, lint, formatting, dependency audit, [CI](https://github.com/salexandr0s/Edikte/actions/runs/51818690791) and [release builds](https://github.com/salexandr0s/Edikte/actions/runs/51818690951) passed.
-- Apple notarized both app bundles and both disk images. Gatekeeper accepted all four Mac downloads. The five packages and checksum file were accessible without authentication, and all digests matched.
+- With Vienna and both sources selected, the 0.3.7 reader took 104.7 seconds. Two first imports with the signed 0.3.8 app took 62.2 and 57.2 seconds. In the final ZIP, the first results appeared after 1.1 seconds and all 303 notices were searchable after 7.4 seconds. A full refresh after restarting took 24.3 seconds and retained both downloaded PDFs.
+- Both clean profiles matched all 91 court notices, 212 insolvency offers, 64 short appraisals and 983 file links. One court page listed the same attachments in a different order. The 23 JustizOnline index pages contained 2,209 distinct entries, including 645 real estate offers. All 212 Vienna offers had fresh detail pages. The other regions used 432 verified fingerprints and one further detail check.
+- The captured responses replayed in 56.9 seconds. All 392 requests matched the original order. A replay with a 429 and a 503 respected both server pauses and kept every record and file link. Two live PDF checks verified 31 court pages and 17 insolvency pages. The upgrade test preserved settings, filters, notes, stars, hidden status, listings and report links.
+- 873 standard tests and three desktop workflows passed. The private HTML regression test passed separately. Two opt-in live tests were excluded. Type checks, lint, formatting, dependency audits, [CI](https://github.com/salexandr0s/Edikte/actions/runs/51827031224) and [release builds](https://github.com/salexandr0s/Edikte/actions/runs/51827031644) passed.
+- Apple notarized both applications and both disk images. Gatekeeper accepted all four Mac downloads. The Windows installer passed installation and startup checks in CI. The five packages and checksum file were public and all digests matched.
 
 ## Remaining considerations
 
-- Both sources share one queue. The ceiling of four requests per second applies only while a site responds promptly. The app slows down for slow responses, errors and server requests to wait. Timings depend on the selection, network and age of region checks. Downloading PDFs remains a separate action.
-- The Intel binary passed signature and architecture checks but could not run on this Apple silicon Mac. The unsigned Windows installer passed installation and startup checks in Windows CI.
-- GitHub Actions creates an unsigned draft. Before publishing, replace the Mac assets with locally signed and notarized packages, keep the workflow Windows installer and refresh the checksums and release notes. The prior handoff in `v0.3.6` has the command sequence.
-- Historical handoffs also list separate CLI, branding and roadmap work. The three existing side worktrees were left intact.
+- A minute is a target for the default Vienna first sync. A larger selection, expired seven-day region checks, network delays and server pauses can extend the run. PDFs remain on demand.
+- When the private corpus test was also applied to the live Vienna sample, one of 43 auctions lacked a Schätzwert, above that test's 2% threshold. That notice supplied only an Ausrufpreis and a minimum bid. Both are retained. The app keeps opening prices separate from appraisals.
+- The signed Intel app passed architecture and signature checks but could not run locally. The Windows installer is unsigned.
+- GitHub Actions creates an unsigned draft. Package the Mac apps locally with the normal build umask of 022. Keep QA captures private in a separate directory. Replace the Mac packages and checksum file in the draft and retain the Windows installer before publishing. See the handoff in `v0.3.6` for the release commands.
+- The three side worktrees and unrelated roadmap items remain unchanged.
 
 ## Resume commands
 
 ```sh
 git status -sb
 git log -5 --oneline
-gh release view v0.3.7
+gh release view v0.3.8
 npm run typecheck && npm run lint && npm run format:check && npm test
 npm run test:e2e
 ```
 
 ## Decisions
 
-The previous full import needed nearly one second per page, including short responses. The initial import now starts at the usual rate, reaches two requests per second after two quick responses and four after five. A response taking at least 500 ms resets the streak. A failed request disables acceleration on that site for the rest of the import. The existing regional checks and notice selection logic are unchanged.
+Only a first import can advance from one request per second to two, four, eight and finally nine. The shortest interval is 112 ms. It requires ten successes including four consecutive replies under 125 ms. A response taking at least 125, 250 or 500 ms limits the pace to eight, four or one request per second respectively. A request failure disables acceleration on that host for the remainder of the import. Refreshes and downloads retain one-second spacing.
